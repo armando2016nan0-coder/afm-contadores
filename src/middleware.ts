@@ -7,25 +7,9 @@ import {
   SESSION_COOKIE_NAME,
 } from '@/lib/auth';
 
-const FORMULARIOS = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];
-const METODOS_SEGUROS = ['GET', 'HEAD', 'OPTIONS'];
-
-/** Misma protección que checkOrigin de Astro, salvo para los lectores de asistencia (sin navegador). */
-function origenBloqueado(request: Request, url: URL): boolean {
-  if (METODOS_SEGUROS.includes(request.method)) return false;
-  if (url.pathname.startsWith('/iclock/') || /^\/api\/checador\/[^/]+\/lector$/.test(url.pathname)) return false;
-  const mismoOrigen = request.headers.get('origin') === url.origin;
-  const tipo = request.headers.get('content-type');
-  if (tipo) return !mismoOrigen && FORMULARIOS.some((f) => tipo.toLowerCase().includes(f));
-  return !mismoOrigen;
-}
-
 export const onRequest = defineMiddleware(async (context, next) => {
   const runtimeEnv = context.locals.runtime?.env;
   const pathname = context.url.pathname;
-  if (origenBloqueado(context.request, context.url)) {
-    return new Response(`Cross-site ${context.request.method} form submissions are forbidden`, { status: 403 });
-  }
   context.locals.user = null;
 
   const hasCookie = Boolean(context.cookies.get(SESSION_COOKIE_NAME)?.value);
@@ -64,7 +48,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   headers.set('X-Frame-Options', 'SAMEORIGIN');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-  if (isAdminPage || isAdminApi || pathname.startsWith('/checador') || pathname.startsWith('/api/checador')) {
+  if (isAdminPage || isAdminApi) {
     headers.set('X-Robots-Tag', 'noindex, nofollow');
     headers.set('Cache-Control', 'no-store');
   }
