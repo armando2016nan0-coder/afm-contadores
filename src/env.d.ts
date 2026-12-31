@@ -9,8 +9,11 @@ interface Env {
   CLOUDINARY_API_KEY?: string;
   CLOUDINARY_API_SECRET?: string;
   CLOUDINARY_FOLDER?: string;
-  PUBLIC_WEB3FORMS_ACCESS_KEY?: string;
-  PUBLIC_HCAPTCHA_SITEKEY?: string;
+  SMTP_PASS?: string;
+  SMTP_USER?: string;
+  SMTP_HOST?: string;
+  SMTP_PORT?: string;
+  MAIL_TO?: string;
 }
 
 declare namespace App {

@@ -1,10 +1,6 @@
-import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
+import { useRef, useState, type SyntheticEvent } from 'react';
 import styles from './ContactForm.module.css';
 
-interface ContactFormProps {
-  web3formsAccessKey: string;
-  hcaptchaSitekey?: string;
-}
 
 const SERVICIOS_OPCIONES: Record<string, string> = {
   auditoria: 'Auditoría & Compliance',
@@ -14,26 +10,7 @@ const SERVICIOS_OPCIONES: Record<string, string> = {
   servicio: 'Servicio / prácticas profesionales',
 };
 
-declare global {
-  interface Window {
-    hcaptcha?: {
-      render: (
-        container: HTMLElement,
-        params: {
-          sitekey: string;
-          callback: (token: string) => void;
-          'expired-callback': () => void;
-        },
-      ) => string;
-      reset: (widgetId?: string) => void;
-    };
-  }
-}
-
-export default function ContactForm({
-  web3formsAccessKey,
-  hcaptchaSitekey = '',
-}: ContactFormProps) {
+export default function ContactForm() {
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [telefono, setTelefono] = useState('');
@@ -42,50 +19,11 @@ export default function ContactForm({
   const [privacidad, setPrivacidad] = useState(false);
   const [honeypot, setHoneypot] = useState('');
 
-  const [hcaptchaToken, setHcaptchaToken] = useState('');
-  const hcaptchaContainerRef = useRef<HTMLDivElement | null>(null);
-  const hcaptchaWidgetIdRef = useRef<string | undefined>(undefined);
+  const abiertoEn = useRef(Date.now());
 
   const [errores, setErrores] = useState<string[]>([]);
   const [exito, setExito] = useState('');
   const [enviando, setEnviando] = useState(false);
-
-  useEffect(() => {
-    if (!hcaptchaSitekey || !hcaptchaContainerRef.current) return;
-
-    const renderWidget = () => {
-      if (!window.hcaptcha || !hcaptchaContainerRef.current || hcaptchaWidgetIdRef.current) {
-        return;
-      }
-      hcaptchaWidgetIdRef.current = window.hcaptcha.render(hcaptchaContainerRef.current, {
-        sitekey: hcaptchaSitekey,
-        callback: (token: string) => setHcaptchaToken(token),
-        'expired-callback': () => setHcaptchaToken(''),
-      });
-    };
-
-    if (window.hcaptcha) {
-      renderWidget();
-      return;
-    }
-
-    const scriptId = 'afm-hcaptcha-script';
-    let script = document.getElementById(scriptId) as HTMLScriptElement | null;
-    if (!script) {
-      script = document.createElement('script');
-      script.id = scriptId;
-      script.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&hl=es';
-      script.async = true;
-      script.defer = true;
-      document.head.appendChild(script);
-    }
-
-    const onLoad = () => renderWidget();
-    script.addEventListener('load', onLoad);
-    return () => {
-      script?.removeEventListener('load', onLoad);
-    };
-  }, [hcaptchaSitekey]);
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -111,8 +49,8 @@ export default function ContactForm({
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
       listaErrores.push('Ingresa un correo electrónico válido.');
     }
-    if (telefonoLimpio && telefonoLimpio.length > 15) {
-      listaErrores.push('El número de teléfono es demasiado largo.');
+    if (telefonoLimpio && !/^[0-9+()\-\s.]{7,20}$/.test(telefonoLimpio)) {
+      listaErrores.push('Revisa el número de teléfono.');
     }
     if (!(servicio in SERVICIOS_OPCIONES)) {
       listaErrores.push('Selecciona un servicio de interés válido.');
@@ -123,19 +61,9 @@ export default function ContactForm({
     if (!privacidad) {
       listaErrores.push('Debes aceptar la política de tratamiento de datos personales.');
     }
-    if (hcaptchaSitekey && !hcaptchaToken) {
-      listaErrores.push('Completa la verificación de seguridad (hCaptcha) antes de enviar.');
-    }
 
     if (listaErrores.length > 0) {
       setErrores(listaErrores);
-      return;
-    }
-
-    if (!web3formsAccessKey) {
-      setErrores([
-        'El formulario aún no tiene configurada la clave de Web3Forms. Contáctanos por WhatsApp o correo directo.',
-      ]);
       return;
     }
 
@@ -143,37 +71,23 @@ export default function ContactForm({
     setEnviando(true);
 
     try {
-      const servicioNombre = SERVICIOS_OPCIONES[servicio];
-      const payload: Record<string, string | boolean> = {
-        access_key: web3formsAccessKey,
-        subject: `Nueva consulta web: ${servicioNombre} — ${nombreLimpio}`,
-        from_name: 'AFM Contadores — Sitio Web',
-        replyto: correoLimpio,
-        name: nombreLimpio,
-        email: correoLimpio,
-        telefono: telefonoLimpio || 'No proporcionado',
-        servicio: servicioNombre,
-        message: mensajeLimpio,
-        botcheck: false,
-      };
-
-      if (hcaptchaSitekey && hcaptchaToken) {
-        payload['h-captcha-response'] = hcaptchaToken;
-      }
-
-      const response = await fetch('https://api.web3forms.com/submit', {
+      const response = await fetch('/api/contacto', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Accept: 'application/json',
-        },
-        body: JSON.stringify(payload),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          nombre: nombreLimpio,
+          correo: correoLimpio,
+          telefono: telefonoLimpio,
+          servicio,
+          mensaje: mensajeLimpio,
+          privacidad,
+          sitio_web: honeypot,
+          t: abiertoEn.current,
+        }),
       });
-
-      const result = (await response.json()) as { success?: boolean; message?: string };
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || 'No se pudo procesar el envío.');
+      const result = (await response.json().catch(() => ({}))) as { ok?: boolean };
+      if (!response.ok || !result.ok) {
+        throw new Error('No se pudo procesar el envío.');
       }
 
       setExito(
@@ -185,10 +99,6 @@ export default function ContactForm({
       setServicio('');
       setMensaje('');
       setPrivacidad(false);
-      setHcaptchaToken('');
-      if (window.hcaptcha && hcaptchaWidgetIdRef.current) {
-        window.hcaptcha.reset(hcaptchaWidgetIdRef.current);
-      }
     } catch {
       setErrores([
         'No se pudo enviar el mensaje en este momento. Por favor inténtalo más tarde o contáctanos por WhatsApp.',
@@ -201,13 +111,6 @@ export default function ContactForm({
   return (
     <article className="contacto-formulario">
       <h3>Solicite su Asesoría Personalizada</h3>
-
-      {!web3formsAccessKey && (
-        <p className={styles.avisoConfig} role="note">
-          Pendiente configurar <code>PUBLIC_WEB3FORMS_ACCESS_KEY</code> en Cloudflare Pages para
-          activar los envíos del formulario.
-        </p>
-      )}
 
       {exito && (
         <div className="alerta-exito" role="status">
@@ -229,7 +132,7 @@ export default function ContactForm({
           <input
             type="text"
             id="sitio_web"
-            name="botcheck"
+            name="sitio_web"
             tabIndex={-1}
             autoComplete="off"
             value={honeypot}
@@ -280,7 +183,7 @@ export default function ContactForm({
               id="telefono"
               name="telefono"
               placeholder="+52 921 255 2550"
-              maxLength={15}
+              maxLength={20}
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
             />
@@ -335,12 +238,6 @@ export default function ContactForm({
           />
           <span>Acepto la política de tratamiento de datos personales</span>
         </label>
-
-        {hcaptchaSitekey && (
-          <div className={styles.hcaptchaWrapper}>
-            <div ref={hcaptchaContainerRef} />
-          </div>
-        )}
 
         <button
           type="submit"

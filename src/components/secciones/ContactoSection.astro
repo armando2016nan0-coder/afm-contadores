@@ -1,15 +1,11 @@
 ---
 import ContactForm from '@/components/ContactForm';
-import { getEnvVar } from '@/lib/env';
 import type { SiteContactInfo } from '@/lib/site-config';
 
 interface Props {
   siteContact: SiteContactInfo;
 }
 const { siteContact } = Astro.props;
-const runtimeEnv = Astro.locals.runtime?.env;
-const web3formsAccessKey = getEnvVar(runtimeEnv, 'PUBLIC_WEB3FORMS_ACCESS_KEY');
-const hcaptchaSitekey = getEnvVar(runtimeEnv, 'PUBLIC_HCAPTCHA_SITEKEY');
 ---
 <section id="contacto">
   <article class="contacto-informacion">
@@ -99,9 +95,5 @@ const hcaptchaSitekey = getEnvVar(runtimeEnv, 'PUBLIC_HCAPTCHA_SITEKEY');
     </div>
   </article>
 
-  <ContactForm
-    client:visible
-    web3formsAccessKey={web3formsAccessKey}
-    hcaptchaSitekey={hcaptchaSitekey}
-  />
+  <ContactForm client:visible />
 </section>
