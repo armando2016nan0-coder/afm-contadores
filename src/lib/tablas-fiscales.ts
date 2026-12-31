@@ -1,13 +1,27 @@
 /**
  * Tablas fiscales por año para las calculadoras de Herramientas.
  */
-import { TARIFAS_ISR_2026, type PeriodicidadIsr, type TramoIsr } from '@/lib/isr';
+import { TARIFAS_ISR_2026, type TramoIsr } from '@/lib/isr';
+
+export type Periodo = 'mensual' | 'quincenal' | 'semanal' | 'diario';
+export const DIAS_PERIODO: Record<Periodo, number> = { mensual: 30.4, quincenal: 15, semanal: 7, diario: 1 };
+export const NOMBRE_PERIODO: Record<Periodo, string> = {
+  mensual: 'Mensual',
+  quincenal: 'Quincenal (15 días)',
+  semanal: 'Semanal (7 días)',
+  diario: 'Diario',
+};
+
+type Fila = [number, number, number, number];
+const tabla = (filas: Fila[]): TramoIsr[] =>
+  filas.map(([limiteInferior, limiteSuperior, cuotaFija, porcentaje]) => ({ limiteInferior, limiteSuperior, cuotaFija, porcentaje }));
+const INF = Number.POSITIVE_INFINITY;
 
 export type Anio = '2024' | '2025' | '2026' | '2027';
 export const ANIOS: Anio[] = ['2027', '2026', '2025', '2024'];
 
 /** Tarifa del Anexo 8 de las RMF 2023 a 2025 (sin cambios en esos años). */
-const TARIFAS_ISR_2023_2025: Record<PeriodicidadIsr, readonly TramoIsr[]> = {
+const TARIFAS_ISR_2023_2025: Record<Periodo, readonly TramoIsr[]> = {
   mensual: [
     { limiteInferior: 0.01, limiteSuperior: 746.04, cuotaFija: 0, porcentaje: 1.92 },
     { limiteInferior: 746.05, limiteSuperior: 6332.05, cuotaFija: 14.32, porcentaje: 6.4 },
@@ -34,13 +48,43 @@ const TARIFAS_ISR_2023_2025: Record<PeriodicidadIsr, readonly TramoIsr[]> = {
     { limiteInferior: 61838.11, limiteSuperior: 185514.3, cuotaFija: 15130.35, porcentaje: 34 },
     { limiteInferior: 185514.31, limiteSuperior: Number.POSITIVE_INFINITY, cuotaFija: 57178.2, porcentaje: 35 },
   ],
+  semanal: tabla([
+    [0.01, 171.78, 0, 1.92], [171.79, 1458.03, 3.29, 6.4], [1458.04, 2562.35, 85.61, 10.88],
+    [2562.36, 2978.64, 205.8, 16], [2978.65, 3566.22, 272.37, 17.92], [3566.23, 7192.64, 377.65, 21.36],
+    [7192.65, 11336.57, 1152.27, 23.52], [11336.58, 21643.3, 2126.95, 30], [21643.31, 28857.78, 5218.92, 32],
+    [28857.79, 86573.34, 7527.59, 34], [86573.35, INF, 27150.83, 35],
+  ]),
+  diario: tabla([
+    [0.01, 24.54, 0, 1.92], [24.55, 208.29, 0.47, 6.4], [208.3, 366.05, 12.23, 10.88],
+    [366.06, 425.52, 29.4, 16], [425.53, 509.46, 38.91, 17.92], [509.47, 1027.52, 53.95, 21.36],
+    [1027.53, 1619.51, 164.61, 23.52], [1619.52, 3091.9, 303.85, 30], [3091.91, 4122.54, 745.56, 32],
+    [4122.55, 12367.62, 1075.37, 34], [12367.63, INF, 3878.69, 35],
+  ]),
 };
 
-export const TARIFA_ISR: Record<Anio, Record<PeriodicidadIsr, readonly TramoIsr[]>> = {
+/** Tarifa del Anexo 8 de las RMF 2026 y 2027 (mismas cifras). */
+const TARIFAS_ISR_2026_2027: Record<Periodo, readonly TramoIsr[]> = {
+  mensual: TARIFAS_ISR_2026.mensual,
+  quincenal: TARIFAS_ISR_2026.quincenal,
+  semanal: tabla([
+    [0.01, 194.46, 0, 1.92], [194.47, 1650.67, 3.71, 6.4], [1650.68, 2900.87, 96.95, 10.88],
+    [2900.88, 3372.11, 232.96, 16], [3372.12, 4037.32, 308.35, 17.92], [4037.33, 8142.75, 427.56, 21.36],
+    [8142.76, 12834.08, 1304.45, 23.52], [12834.09, 24502.45, 2407.86, 30], [24502.46, 32669.91, 5908.35, 32],
+    [32669.92, 98009.66, 8521.94, 34], [98009.67, INF, 30737.49, 35],
+  ]),
+  diario: tabla([
+    [0.01, 27.78, 0, 1.92], [27.79, 235.81, 0.53, 6.4], [235.82, 414.41, 13.85, 10.88],
+    [414.42, 481.73, 33.28, 16], [481.74, 576.76, 44.05, 17.92], [576.77, 1163.25, 61.08, 21.36],
+    [1163.26, 1833.44, 186.35, 23.52], [1833.45, 3500.35, 343.98, 30], [3500.36, 4667.13, 844.05, 32],
+    [4667.14, 14001.38, 1217.42, 34], [14001.39, INF, 4391.07, 35],
+  ]),
+};
+
+export const TARIFA_ISR: Record<Anio, Record<Periodo, readonly TramoIsr[]>> = {
   '2024': TARIFAS_ISR_2023_2025,
   '2025': TARIFAS_ISR_2023_2025,
-  '2026': TARIFAS_ISR_2026,
-  '2027': TARIFAS_ISR_2026,
+  '2026': TARIFAS_ISR_2026_2027,
+  '2027': TARIFAS_ISR_2026_2027,
 };
 
 export const FUENTE_TARIFA: Record<Anio, string> = {
@@ -50,14 +94,32 @@ export const FUENTE_TARIFA: Record<Anio, string> = {
   '2027': 'Anexo 8 de la RMF 2027 (mismas cifras que 2026)',
 };
 
-/** Valor diario de la UMA. La UMA 2027 se publica en enero; mientras, se usa la de 2026. */
-export const UMA_DIARIA: Record<Anio, number> = {
+export const MESES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+
+/**
+ * Valor diario de la UMA de cada año; rige del 1 de febrero de ese año al 31 de enero del siguiente.
+ * 2027: estimado (el INEGI la publica en enero de 2027); se infiere del subsidio de $635.38 = 17.13% de la UMA mensual.
+ */
+const UMA_DIARIA_ANUAL: Record<'2023' | Anio, number> = {
+  '2023': 103.74,
   '2024': 108.57,
   '2025': 113.14,
   '2026': 117.31,
-  '2027': 117.31,
+  '2027': 122.01,
 };
-export const UMA_2027_PENDIENTE = true;
+export const UMA_ESTIMADA: Partial<Record<Anio, boolean>> = { '2027': true };
+
+/** UMA vigente en un mes: en enero sigue la del año anterior. */
+export function umaDelMes(anio: Anio, mes: number): { diaria: number; mensual: number; anioUma: string; estimada: boolean } {
+  const anioUma = mes === 1 ? String(Number(anio) - 1) : anio;
+  const diaria = UMA_DIARIA_ANUAL[anioUma as Anio];
+  return {
+    diaria,
+    mensual: Math.round(diaria * 30.4 * 100) / 100,
+    anioUma,
+    estimada: Boolean(UMA_ESTIMADA[anioUma as Anio]),
+  };
+}
 
 /** Salario mínimo general diario (fuera de la Zona Libre de la Frontera Norte). */
 export const SALARIO_MINIMO: Record<Anio, number> = {
@@ -68,12 +130,21 @@ export const SALARIO_MINIMO: Record<Anio, number> = {
 };
 
 /**
- * Subsidio para el empleo (decreto vigente desde mayo de 2024 y sus reformas).
- * mensual: de febrero a diciembre; enero: monto del mes de enero (UMA del año anterior).
+ * Subsidio para el empleo (decreto vigente desde mayo de 2024 y sus reformas):
+ * porcentaje de la UMA mensual y límite de ingresos mensuales. En enero se usa otro porcentaje
+ * porque todavía rige la UMA del año anterior.
  */
-export const SUBSIDIO: Record<Anio, { mensual: number; enero: number; limite: number; texto: string } | null> = {
+export const SUBSIDIO: Record<Anio, { pct: number; pctEnero: number; limite: number } | null> = {
   '2024': null,
-  '2025': { mensual: 474.65, enero: 474.95, limite: 10171.0, texto: '13.8% de la UMA mensual (14.39% de la UMA 2024 en enero)' },
-  '2026': { mensual: 535.65, enero: 536.21, limite: 11492.66, texto: '15.02% de la UMA mensual (15.59% de la UMA 2025 en enero)' },
-  '2027': { mensual: 635.38, enero: 635.5, limite: 12699.39, texto: '17.13% de la UMA mensual (17.82% de la UMA 2026 en enero)' },
+  '2025': { pct: 13.8, pctEnero: 14.39, limite: 10171.0 },
+  '2026': { pct: 15.02, pctEnero: 15.59, limite: 11492.66 },
+  '2027': { pct: 17.13, pctEnero: 17.82, limite: 12699.39 },
 };
+
+export function subsidioMensual(anio: Anio, mes: number) {
+  const s = SUBSIDIO[anio];
+  if (!s) return null;
+  const uma = umaDelMes(anio, mes);
+  const pct = mes === 1 ? s.pctEnero : s.pct;
+  return { monto: Math.round(uma.mensual * pct) / 100, pct, uma, limite: s.limite };
+}

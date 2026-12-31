@@ -22,12 +22,26 @@ test('ISR por año: tablas 2025 y 2027 distintas; inverso regresa el ingreso', (
   assert.ok(Math.abs(ingresoDesdeIsr(770.9, 'mensual', '2025') - 10000) < 0.1);
 });
 
-test('subsidio por año', () => {
-  assert.equal(calcularSubsidio(10000, '2027').subsidio, 635.38);
-  assert.equal(calcularSubsidio(10000, '2026').subsidio, 535.65);
-  assert.equal(calcularSubsidio(10000, '2025').subsidio, 474.65);
-  assert.equal(calcularSubsidio(12000, '2026').subsidio, 0);
-  assert.throws(() => calcularSubsidio(1000, '2024'));
+test('subsidio según mes y periodo', () => {
+  assert.equal(calcularSubsidio(10000, 'mensual', '2026', 3).subsidio, 535.65);
+  assert.equal(calcularSubsidio(10000, 'mensual', '2026', 1).subsidio, 536.21);
+  assert.equal(calcularSubsidio(10000, 'mensual', '2025', 6).subsidio, 474.65);
+  assert.equal(calcularSubsidio(10000, 'mensual', '2025', 1).subsidio, 474.95);
+  assert.equal(calcularSubsidio(10000, 'mensual', '2027', 1).subsidio, 635.5);
+  assert.equal(calcularSubsidio(12000, 'mensual', '2026', 5).subsidio, 0);
+  assert.equal(calcularSubsidio(4000, 'semanal', '2026', 5).subsidio, 0);
+  assert.equal(calcularSubsidio(2000, 'semanal', '2026', 5).subsidio, 123.34);
+  assert.throws(() => calcularSubsidio(1000, 'mensual', '2024', 6));
+});
+
+test('tablas semanal y diaria coherentes con la mensual', () => {
+  for (const anio of ['2025', '2027'] as const) {
+    for (const [per, dias] of [['semanal', 7], ['diario', 1], ['quincenal', 15]] as const) {
+      const isrMes = calcularIsrPeriodo(20000, 'mensual', anio).isr;
+      const isrPer = calcularIsrPeriodo((20000 / 30.4) * dias, per, anio).isr;
+      assert.ok(Math.abs(isrPer - (isrMes / 30.4) * dias) < 0.5, `${anio} ${per}`);
+    }
+  }
 });
 
 test('salario: neto y bruto desde neto son inversos', () => {
@@ -36,6 +50,7 @@ test('salario: neto y bruto desde neto son inversos', () => {
   const b = salarioBrutoDesdeNeto(n.neto, 'mensual', '2027');
   assert.ok(Math.abs(b.bruto - 20000) <= 0.02);
   const min = salarioNeto(348.12 * 30.4, 'mensual', '2027');
+  assert.ok(salarioNeto(500, 'diario', '2027').neto < 500);
   assert.equal(min.isrRetenido, 0);
   assert.equal(min.neto, min.bruto);
 });

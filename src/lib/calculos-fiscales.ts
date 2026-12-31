@@ -3,8 +3,15 @@
  * Cifras vigentes para 2027.
  */
 
-import type { PeriodicidadIsr } from '@/lib/isr';
-import { SALARIO_MINIMO, SUBSIDIO, TARIFA_ISR, UMA_DIARIA, type Anio } from '@/lib/tablas-fiscales';
+import {
+  DIAS_PERIODO,
+  SALARIO_MINIMO,
+  subsidioMensual,
+  TARIFA_ISR,
+  umaDelMes,
+  type Anio,
+  type Periodo,
+} from '@/lib/tablas-fiscales';
 
 export function redondear(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
@@ -12,7 +19,7 @@ export function redondear(n: number): number {
 
 /* ---------- ISR de sueldos por año, directo e inverso ---------- */
 
-export function calcularIsrPeriodo(ingreso: number, periodicidad: PeriodicidadIsr, anio: Anio) {
+export function calcularIsrPeriodo(ingreso: number, periodicidad: Periodo, anio: Anio) {
   if (!Number.isFinite(ingreso) || ingreso <= 0) throw new Error('Ingresa un monto mayor que cero.');
   const tramo = TARIFA_ISR[anio][periodicidad].find((t) => ingreso <= t.limiteSuperior)!;
   const excedente = redondear(ingreso - tramo.limiteInferior);
@@ -29,7 +36,7 @@ export function calcularIsrPeriodo(ingreso: number, periodicidad: PeriodicidadIs
 }
 
 /** Ingreso que genera un ISR dado (antes de subsidio). */
-export function ingresoDesdeIsr(isr: number, periodicidad: PeriodicidadIsr, anio: Anio): number {
+export function ingresoDesdeIsr(isr: number, periodicidad: Periodo, anio: Anio): number {
   if (!Number.isFinite(isr) || isr <= 0) throw new Error('Ingresa un ISR mayor que cero.');
   for (const t of TARIFA_ISR[anio][periodicidad]) {
     const ingreso = t.limiteInferior + ((isr - t.cuotaFija) * 100) / t.porcentaje;
@@ -38,20 +45,17 @@ export function ingresoDesdeIsr(isr: number, periodicidad: PeriodicidadIsr, anio
   throw new Error('No se encontró un ingreso para ese ISR.');
 }
 
-/* ---------- Subsidio para el empleo por año ---------- */
+/* ---------- Subsidio para el empleo por año y mes ---------- */
 
-export const SUBSIDIO_2027 = { mensual: 635.38, mensualEnero: 635.5, limiteIngresosMensual: 12699.39 } as const;
-
-export function calcularSubsidio(ingresoMensual: number, anio: Anio, enero = false) {
-  if (!Number.isFinite(ingresoMensual) || ingresoMensual < 0) throw new Error('Ingresa un monto válido.');
-  const s = SUBSIDIO[anio];
+export function calcularSubsidio(ingresoPeriodo: number, periodo: Periodo, anio: Anio, mes: number) {
+  if (!Number.isFinite(ingresoPeriodo) || ingresoPeriodo < 0) throw new Error('Ingresa un monto válido.');
+  const s = subsidioMensual(anio, mes);
   if (!s) throw new Error('Para ese año no aplica este esquema de subsidio (vigente desde mayo de 2024).');
-  const aplica = ingresoMensual <= s.limite;
-  return { ingresoMensual, aplica, subsidio: aplica ? (enero ? s.enero : s.mensual) : 0, limite: s.limite };
-}
-
-export function calcularSubsidio2027(ingresoMensual: number, enero = false) {
-  return calcularSubsidio(ingresoMensual, '2027', enero);
+  const dias = DIAS_PERIODO[periodo];
+  const mensualEquivalente = redondear((ingresoPeriodo / dias) * 30.4);
+  const aplica = mensualEquivalente <= s.limite;
+  const delPeriodo = periodo === 'mensual' ? s.monto : redondear((s.monto / 30.4) * dias);
+  return { ...s, ingresoPeriodo, mensualEquivalente, aplica, subsidio: aplica ? delPeriodo : 0, delPeriodo };
 }
 
 /* ---------- Salario bruto ↔ neto ---------- */
@@ -66,35 +70,31 @@ export interface ResultadoSalario {
   salarioMinimo: boolean;
 }
 
-const DIAS: Record<PeriodicidadIsr, number> = { mensual: 30.4, quincenal: 15 };
 /** Factor de integración con prestaciones mínimas de ley (15 días de aguinaldo, 12 de vacaciones, prima de 25%). */
 export const FACTOR_INTEGRACION = 1.0493;
 
-export function cuotasImssObrero(salarioDiario: number, dias: number, anio: Anio): number {
-  const uma = UMA_DIARIA[anio];
+export function cuotasImssObrero(salarioDiario: number, dias: number, anio: Anio, mes: number): number {
+  const uma = umaDelMes(anio, mes).diaria;
   const sbc = Math.min(salarioDiario * FACTOR_INTEGRACION, 25 * uma);
   const excedente = Math.max(0, sbc - 3 * uma) * 0.004;
   // Prestaciones en dinero 0.25%, gastos médicos pensionados 0.375%, invalidez y vida 0.625%, cesantía y vejez 1.125%.
   return redondear((excedente + sbc * 0.02375) * dias);
 }
 
-export function salarioNeto(bruto: number, periodicidad: PeriodicidadIsr, anio: Anio, conImss = true, enero = false): ResultadoSalario {
+export function salarioNeto(bruto: number, periodicidad: Periodo, anio: Anio, conImss = true, mes = 2): ResultadoSalario {
   if (!Number.isFinite(bruto) || bruto <= 0) throw new Error('Ingresa un sueldo mayor que cero.');
-  const dias = DIAS[periodicidad];
+  const dias = DIAS_PERIODO[periodicidad];
   const diario = bruto / dias;
   const minimo = diario <= SALARIO_MINIMO[anio] + 0.005;
   const isrTarifa = calcularIsrPeriodo(bruto, periodicidad, anio).isr;
   let subsidio = 0;
-  const s = SUBSIDIO[anio];
-  if (s) {
-    const mensualEq = (bruto / dias) * 30.4;
-    if (mensualEq <= s.limite) {
-      const m = enero ? s.enero : s.mensual;
-      subsidio = periodicidad === 'mensual' ? m : redondear((m / 30.4) * dias);
-    }
+  try {
+    subsidio = calcularSubsidio(bruto, periodicidad, anio, mes).subsidio;
+  } catch {
+    subsidio = 0;
   }
   const isrRetenido = minimo ? 0 : Math.max(0, redondear(isrTarifa - subsidio));
-  const imss = conImss && !minimo ? cuotasImssObrero(diario, dias, anio) : 0;
+  const imss = conImss && !minimo ? cuotasImssObrero(diario, dias, anio, mes) : 0;
   return {
     bruto: redondear(bruto),
     isrTarifa,
@@ -106,15 +106,15 @@ export function salarioNeto(bruto: number, periodicidad: PeriodicidadIsr, anio: 
   };
 }
 
-export function salarioBrutoDesdeNeto(neto: number, periodicidad: PeriodicidadIsr, anio: Anio, conImss = true, enero = false): ResultadoSalario {
+export function salarioBrutoDesdeNeto(neto: number, periodicidad: Periodo, anio: Anio, conImss = true, mes = 2): ResultadoSalario {
   if (!Number.isFinite(neto) || neto <= 0) throw new Error('Ingresa un sueldo mayor que cero.');
   let lo = neto, hi = neto * 2 + 1000;
   for (let i = 0; i < 80; i++) {
     const mid = (lo + hi) / 2;
-    if (salarioNeto(mid, periodicidad, anio, conImss, enero).neto < neto) lo = mid;
+    if (salarioNeto(mid, periodicidad, anio, conImss, mes).neto < neto) lo = mid;
     else hi = mid;
   }
-  return salarioNeto(redondear(hi), periodicidad, anio, conImss, enero);
+  return salarioNeto(redondear(hi), periodicidad, anio, conImss, mes);
 }
 
 /* ---------- RESICO personas físicas, pago mensual (art. 113-E LISR) ---------- */

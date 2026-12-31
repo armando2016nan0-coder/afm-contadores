@@ -1,6 +1,5 @@
 import { useState, type SyntheticEvent } from 'react';
 import { formatMxn } from '@/lib/isr';
-import type { PeriodicidadIsr } from '@/lib/isr';
 import {
   calcularIsrPeriodo,
   calcularIva,
@@ -15,7 +14,16 @@ import {
   type ModoIva,
   type OpcionesRetencion,
 } from '@/lib/calculos-fiscales';
-import { ANIOS, FUENTE_TARIFA, SUBSIDIO, UMA_2027_PENDIENTE, type Anio } from '@/lib/tablas-fiscales';
+import {
+  ANIOS,
+  FUENTE_TARIFA,
+  MESES,
+  NOMBRE_PERIODO,
+  SUBSIDIO,
+  subsidioMensual,
+  type Anio,
+  type Periodo,
+} from '@/lib/tablas-fiscales';
 import styles from './IsrCalculator.module.css';
 
 type Valores = Record<string, string>;
@@ -183,14 +191,13 @@ function Calculadora({ id, titulo, descripcion, campos, boton, nota, calcular }:
 
 const n = (v: string) => Number(v || 0);
 const OPC_ANIOS: [string, string][] = ANIOS.map((a) => [a, a]);
-const OPC_PERIODO: [string, string][] = [
-  ['mensual', 'Mensual'],
-  ['quincenal', 'Quincenal (15 días)'],
-];
-const OPC_MES: [string, string][] = [
-  ['feb', 'Febrero a diciembre'],
-  ['ene', 'Enero'],
-];
+const OPC_PERIODO = Object.entries(NOMBRE_PERIODO) as [string, string][];
+const OPC_MES: [string, string][] = MESES.map((m, i) => [String(i + 1), m]);
+const umaTexto = (anio: Anio, mes: number) => {
+  const s = subsidioMensual(anio, mes);
+  if (!s) return '';
+  return `UMA ${s.uma.anioUma}${s.uma.estimada ? ' (estimada; el INEGI la publica en enero)' : ''}: ${formatMxn(s.uma.mensual)} mensuales`;
+};
 const pct = (x: number) => `${x.toFixed(2)}%`;
 
 export function CalculadoraIsr() {
@@ -209,7 +216,7 @@ export function CalculadoraIsr() {
       nota={(v) => `Tarifa del ${FUENTE_TARIFA[(v.anio || '2027') as Anio]}, tablas IV y V. Resultado antes de subsidio para el empleo y de ajustes anuales.`}
       calcular={(v) => {
         const anio = v.anio as Anio;
-        const per = v.periodo as PeriodicidadIsr;
+        const per = v.periodo as Periodo;
         const ingreso = v.modo === 'inverso' ? ingresoDesdeIsr(n(v.monto), per, anio) : n(v.monto);
         const r = calcularIsrPeriodo(ingreso, per, anio);
         return {
@@ -244,18 +251,18 @@ export function CalculadoraSalario() {
         { tipo: 'monto', nombre: 'monto', etiqueta: (v) => (v.modo === 'neto' ? 'Sueldo neto deseado (MXN)' : 'Sueldo bruto (MXN)') },
         { tipo: 'select', nombre: 'periodo', etiqueta: 'Periodicidad', opciones: OPC_PERIODO },
         { tipo: 'select', nombre: 'anio', etiqueta: 'Año', opciones: OPC_ANIOS },
-        { tipo: 'select', nombre: 'mes', etiqueta: 'Mes (para el subsidio)', opciones: OPC_MES },
+        { tipo: 'select', nombre: 'mes', etiqueta: 'Mes', opciones: OPC_MES, ayuda: (v) => `Define la UMA del subsidio y del IMSS. ${umaTexto(v.anio as Anio, Number(v.mes || 1))}` },
         { tipo: 'check', nombre: 'imss', etiqueta: 'Descontar cuotas del IMSS del trabajador' },
       ]}
       nota={(v) =>
-        `Considera que todo el sueldo es gravado, el subsidio para el empleo del año y, si eliges el IMSS, las cuotas obreras con un salario base de cotización integrado con prestaciones mínimas de ley (factor 1.0493). No incluye INFONAVIT, FONACOT ni otras deducciones. Quien gana el salario mínimo no tiene retención de ISR ni descuento de IMSS.${v.anio === '2027' && UMA_2027_PENDIENTE ? ' Para 2027 se usa la UMA 2026 hasta que el INEGI publique la nueva en enero.' : ''}`
+        `Considera que todo el sueldo es gravado, el subsidio para el empleo del mes y, si eliges el IMSS, las cuotas obreras con un salario base de cotización integrado con prestaciones mínimas de ley (factor 1.0493). En enero se usa la UMA del año anterior. No incluye INFONAVIT, FONACOT ni otras deducciones. Quien gana el salario mínimo no tiene retención de ISR ni descuento de IMSS.`
       }
       calcular={(v) => {
         const anio = v.anio as Anio;
-        const per = v.periodo as PeriodicidadIsr;
+        const per = v.periodo as Periodo;
         const imss = v.imss === '1';
-        const enero = v.mes === 'ene';
-        const r = v.modo === 'neto' ? salarioBrutoDesdeNeto(n(v.monto), per, anio, imss, enero) : salarioNeto(n(v.monto), per, anio, imss, enero);
+        const mes = Number(v.mes || 1);
+        const r = v.modo === 'neto' ? salarioBrutoDesdeNeto(n(v.monto), per, anio, imss, mes) : salarioNeto(n(v.monto), per, anio, imss, mes);
         return {
           principal:
             v.modo === 'neto'
@@ -280,41 +287,46 @@ export function CalculadoraSubsidio() {
     <Calculadora
       id="subsidio"
       titulo="Subsidio para el empleo"
-      descripcion="Revisa si un trabajador tiene derecho al subsidio en el año que elijas, o hasta qué ingreso aplica."
+      descripcion="Revisa si un trabajador tiene derecho al subsidio en el mes y periodo de pago que elijas, o hasta qué ingreso aplica."
       boton="Calcular subsidio"
       campos={[
         { tipo: 'select', nombre: 'modo', etiqueta: '¿Qué quieres saber?', opciones: [['directo', '¿Le corresponde subsidio y de cuánto?'], ['inverso', '¿Hasta qué ingreso aplica? (inverso)']] },
-        { tipo: 'monto', nombre: 'ingreso', etiqueta: 'Ingresos por salarios del mes (MXN)', ayuda: 'Suma de los ingresos por salarios del mes.', ocultoSi: (v) => v.modo === 'inverso' },
+        { tipo: 'monto', nombre: 'ingreso', etiqueta: 'Ingresos por salarios del periodo (MXN)', ocultoSi: (v) => v.modo === 'inverso' },
+        { tipo: 'select', nombre: 'periodo', etiqueta: 'Periodicidad', opciones: OPC_PERIODO },
         { tipo: 'select', nombre: 'anio', etiqueta: 'Año', opciones: OPC_ANIOS.filter(([a]) => SUBSIDIO[a as Anio]) },
-        { tipo: 'select', nombre: 'mes', etiqueta: 'Mes', opciones: OPC_MES },
+        { tipo: 'select', nombre: 'mes', etiqueta: 'Mes', opciones: OPC_MES, ayuda: (v) => umaTexto(v.anio as Anio, Number(v.mes || 1)) },
       ]}
-      nota={(v) => {
-        const s = SUBSIDIO[(v.anio || '2027') as Anio];
-        return s
-          ? `Subsidio ${v.anio || '2027'}: ${s.texto}. Para periodos menores a un mes se aplica la parte proporcional por día (monto mensual entre 30.4). El subsidio no puede ser mayor que el ISR del trabajador.`
-          : '';
-      }}
+      nota="El subsidio es un porcentaje de la UMA mensual vigente en el mes: de febrero a diciembre rige la UMA del año y en enero la del año anterior, con su propio porcentaje. Para periodos menores a un mes se paga la parte proporcional por día (monto mensual entre 30.4) y el límite de ingresos se compara con su equivalente mensual. El subsidio no puede ser mayor que el ISR del trabajador."
       calcular={(v) => {
         const anio = v.anio as Anio;
-        const s = SUBSIDIO[anio]!;
-        const enero = v.mes === 'ene';
+        const mes = Number(v.mes || 1);
+        const per = v.periodo as Periodo;
+        const s = subsidioMensual(anio, mes)!;
+        const filasBase: [string, string][] = [
+          ['Mes', `${MESES[mes - 1]} ${anio}`],
+          [`UMA ${s.uma.anioUma} mensual${s.uma.estimada ? ' (estimada)' : ''}`, formatMxn(s.uma.mensual)],
+          ['Porcentaje aplicable', `${s.pct}%`],
+          ['Subsidio mensual', formatMxn(s.monto)],
+        ];
         if (v.modo === 'inverso') {
-          const m = enero ? s.enero : s.mensual;
+          const limitePeriodo = (s.limite / 30.4) * (per === 'mensual' ? 30.4 : per === 'quincenal' ? 15 : per === 'semanal' ? 7 : 1);
           return {
-            principal: { etiqueta: 'Ingreso mensual máximo con subsidio', valor: formatMxn(s.limite), estado: `Año ${anio}` },
-            filas: [
-              ['Subsidio mensual', formatMxn(m)],
-              ['Subsidio diario', formatMxn(m / 30.4)],
-              ['Equivale por quincena (15 días) a', formatMxn((s.limite / 30.4) * 15)],
-            ],
+            principal: { etiqueta: `Ingreso máximo con subsidio (${NOMBRE_PERIODO[per].toLowerCase()})`, valor: formatMxn(limitePeriodo), estado: `Límite mensual: ${formatMxn(s.limite)}` },
+            filas: filasBase,
           };
         }
-        const r = calcularSubsidio(n(v.ingreso), anio, enero);
+        const r = calcularSubsidio(n(v.ingreso), per, anio, mes);
         return {
-          principal: { etiqueta: 'Subsidio mensual', valor: formatMxn(r.subsidio), estado: r.aplica ? 'Sí aplica el subsidio' : 'No aplica: los ingresos superan el límite' },
+          principal: {
+            etiqueta: `Subsidio del periodo (${NOMBRE_PERIODO[per].toLowerCase()})`,
+            valor: formatMxn(r.subsidio),
+            estado: r.aplica ? 'Sí aplica el subsidio' : 'No aplica: los ingresos superan el límite',
+          },
           filas: [
-            ['Ingresos del mes', formatMxn(r.ingresoMensual)],
-            ['Límite de ingresos', formatMxn(r.limite)],
+            ...filasBase,
+            ['Ingresos del periodo', formatMxn(r.ingresoPeriodo)],
+            ['Equivalente mensual', formatMxn(r.mensualEquivalente)],
+            ['Límite de ingresos mensual', formatMxn(r.limite)],
           ],
         };
       }}
