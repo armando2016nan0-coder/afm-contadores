@@ -1,0 +1,234 @@
+---
+import Shell from '@/components/checador/Shell.astro';
+import { dbCliente } from '@/lib/checador/clientes';
+
+export const prerender = false;
+const ctx = dbCliente(Astro.locals.runtime?.env, String(Astro.params.cliente));
+if (!ctx) return new Response('Checador no encontrado', { status: 404 });
+const cliente = ctx.cliente.clave;
+const empresa = ctx.cliente.nombre;
+const servidor = Astro.url.host;
+---
+<Shell titulo="Administración" cliente={cliente} empresa={empresa} ancho>
+  <section id="vSetup" class="card oculto" style="max-width:520px;margin:0 auto">
+    <h1>Configurar el checador</h1>
+    <p class="mini">Crea el usuario administrador con el código de configuración que te dio AFM.</p>
+    <label>Código de configuración</label><input id="sCod" autocomplete="off" />
+    <label>Usuario</label><input id="sUsr" autocomplete="username" />
+    <label>Nombre</label><input id="sNom" />
+    <label>Contraseña (mínimo 10 caracteres)</label><input id="sPass" type="password" autocomplete="new-password" />
+    <div id="sMsg"></div><button id="sBtn" class="grande">Crear administrador</button>
+  </section>
+
+  <section id="vLogin" class="card oculto" style="max-width:420px;margin:0 auto">
+    <h1>Iniciar sesión</h1>
+    <label>Usuario</label><input id="lUsr" autocomplete="username" />
+    <label>Contraseña</label><input id="lPass" type="password" autocomplete="current-password" />
+    <div id="lMsg"></div><button id="lBtn" class="grande">Entrar</button>
+  </section>
+
+  <section id="vPanel" class="oculto">
+    <div class="tabs noimp" id="tabs"></div>
+    <div id="msg"></div>
+    <div id="contenido"></div>
+  </section>
+
+  <dialog id="dlg"><div class="card" id="dlgC"></div></dialog>
+
+  <script is:inline define:vars={{ cliente, servidor }}>
+    const API = `/api/checador/${cliente}/`;
+    const TK = `chk_${cliente}_admin`;
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const NOM = { entrada: 'Entrada', salida: 'Salida', inicio_descanso: 'Inicio descanso', fin_descanso: 'Fin descanso' };
+    const hoy = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' });
+    let D = null, tab = 'resumen';
+    async function api(ruta, datos, raw) {
+      const r = await fetch(API + ruta, { method: datos ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (sessionStorage.getItem(TK) || '') }, body: datos ? JSON.stringify(datos) : undefined });
+      if (raw && r.ok) return r;
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401 && !ruta.startsWith('admin/login')) { sessionStorage.removeItem(TK); location.reload(); }
+      if (!r.ok) throw new Error(j.error || 'Error');
+      return j;
+    }
+    const aviso = (t, cls = 'ok') => { $('msg').innerHTML = t ? `<div class="msg ${cls}">${t}</div>` : ''; if (t) scrollTo(0, 0); };
+    const dlg = (html) => { $('dlgC').innerHTML = html + '<div class="fila" style="margin-top:14px"><button class="sec" onclick="dlg_cerrar()">Cerrar</button></div>'; $('dlg').showModal(); };
+    window.dlg_cerrar = () => $('dlg').close();
+    const sucNom = (id) => (D.sucursales.find((s) => s.id === id) || {}).nombre || '—';
+
+    const TABS = { resumen: 'Resumen', empleados: 'Empleados', sucursales: 'Sucursales', dispositivos: 'Dispositivos', registros: 'Registros', reporte: 'Reporte de jornada', aclaraciones: 'Aclaraciones', config: 'Configuración' };
+    function pintaTabs() {
+      $('tabs').innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === tab ? 'on' : ''}" data-t="${k}">${v}${k === 'aclaraciones' && D.aclaracionesPendientes ? ` (${D.aclaracionesPendientes})` : ''}</button>`).join('') + '<button data-t="salir">Salir</button>';
+      $('tabs').querySelectorAll('button').forEach((b) => (b.onclick = async () => { if (b.dataset.t === 'salir') { await api('admin/logout', {}); sessionStorage.removeItem(TK); location.reload(); return; } tab = b.dataset.t; aviso(''); await carga(); }));
+    }
+    async function carga() { D = await api('admin/datos'); pintaTabs(); await VISTAS[tab](); }
+
+    const VISTAS = {
+      async resumen() {
+        const activos = D.empleados.filter((e) => e.activo).length;
+        $('contenido').innerHTML = `
+          <div class="card"><h2>${esc(D.config.razon_social || '')}</h2>
+          <p>Registro patronal: <strong>${esc(D.config.registro_patronal || 'pendiente')}</strong> · Jornada semanal máxima vigente: <strong>${D.jornadaMaxima} horas</strong></p>
+          <div class="fila"><div class="card" style="background:#e6edf8"><h1>${activos}</h1>empleados activos</div><div class="card" style="background:#e6edf8"><h1>${D.sucursales.length}</h1>sucursales</div><div class="card" style="background:#e6edf8"><h1>${D.dispositivos.filter((d) => d.activo).length}</h1>tabletas y lectores</div><div class="card" style="background:#e6edf8"><h1>${D.aclaracionesPendientes}</h1>aclaraciones pendientes</div></div></div>
+          <div class="card"><h2>Cómo checan los trabajadores</h2>
+          <p><strong>Celular:</strong> cada trabajador abre <code>${location.origin}/checador/${cliente}/</code>, lo da de alta una sola vez con su número y un código de alta, y checa con su huella o rostro dentro de la geocerca de su sucursal.</p>
+          <p><strong>Tableta:</strong> en la entrada abre <code>${location.origin}/checador/${cliente}/tableta</code>, se vincula con un código y cada trabajador checa con su número, su PIN y una foto.</p>
+          <p><strong>Lector de huella o rostro:</strong> se da de alta en Dispositivos; esa sucursal no requiere geocerca.</p></div>
+          <div class="card"><h2>Integridad de los registros</h2><p class="mini">Cada registro guarda la huella digital (hash) del anterior. Si alguien modifica o borra uno, la verificación lo detecta.</p><button id="ver">Verificar ahora</button><div id="verR"></div></div>`;
+        $('ver').onclick = async () => { const r = await api('admin/verificar'); $('verR').innerHTML = `<div class="msg ${r.ok ? 'ok' : 'er'}">${r.ok ? `✓ ${r.total} registros íntegros` : esc(r.error)}</div>`; };
+      },
+      async empleados() {
+        $('contenido').innerHTML = `<div class="card"><div class="fila" style="align-items:center"><h2 style="margin:0">Empleados</h2><div style="flex:0"><button id="nuevo">Agregar empleado</button></div></div>
+          <div style="overflow:auto"><table><thead><tr><th>Núm.</th><th>Nombre</th><th>Puesto</th><th>Sucursal</th><th>Jornada</th><th>Checa con</th><th></th></tr></thead><tbody>
+          ${D.empleados.map((e) => `<tr><td>${esc(e.numero)}</td><td>${esc(e.nombre)}${e.activo ? '' : ' <span class="chip r">baja</span>'}${e.confianza ? ' <span class="chip">confianza</span>' : ''}<div class="mini">${esc(e.curp || 'sin CURP')}</div></td><td>${esc(e.puesto || '')}</td><td>${esc(sucNom(e.sucursal_id))}</td><td>${e.jornada} h</td>
+          <td>${e.celular ? (e.celulares ? `<span class="chip v">celular ✓</span>` : e.alta_pendiente ? '<span class="chip">alta pendiente</span>' : '<span class="chip r">celular sin alta</span>') : ''} ${e.tiene_pin ? '<span class="chip v">PIN ✓</span>' : '<span class="chip r">sin PIN</span>'}</td>
+          <td style="white-space:nowrap"><button class="sec" data-e="${e.id}">Editar</button> ${e.celular ? `<button class="sec" data-c="${e.id}">Código de alta</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="mini">Agrega a tus empleados para empezar.</td></tr>'}
+          </tbody></table></div></div>`;
+        $('nuevo').onclick = () => formEmp({});
+        document.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => formEmp(D.empleados.find((e) => e.id == b.dataset.e))));
+        document.querySelectorAll('[data-c]').forEach((b) => (b.onclick = async () => {
+          const e = D.empleados.find((x) => x.id == b.dataset.c);
+          const r = await api('admin/empleado/codigo', { id: e.id });
+          dlg(`<h2>Código de alta para ${esc(e.nombre)}</h2><p>Entrégale este código. Vence en ${r.vence} y solo sirve una vez.</p><div class="reloj">${r.codigo}</div><p class="mini">El trabajador abre <strong>${location.origin}/checador/${cliente}/</strong> en su celular, escribe su número de empleado (<strong>${esc(e.numero)}</strong>) y este código, y registra su huella o rostro.</p>`);
+          carga();
+        }));
+      },
+      async sucursales() {
+        $('contenido').innerHTML = `<div class="card"><div class="fila" style="align-items:center"><h2 style="margin:0">Sucursales y geocercas</h2><div style="flex:0"><button id="nueva">Agregar sucursal</button></div></div>
+          <table><thead><tr><th>Sucursal</th><th>Ubicación</th><th>Radio</th><th>Lector</th><th></th></tr></thead><tbody>
+          ${D.sucursales.map((s) => `<tr><td>${esc(s.nombre)}${s.activo ? '' : ' <span class="chip r">inactiva</span>'}</td><td>${s.lat != null ? `<a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">${s.lat.toFixed(5)}, ${s.lng.toFixed(5)}</a>` : '<span class="chip r">sin geocerca</span>'}</td><td>${s.radio} m</td><td>${s.lector ? '<span class="chip v">sí, sin geocerca en tableta</span>' : 'no'}</td><td><button class="sec" data-s="${s.id}">Editar</button></td></tr>`).join('') || '<tr><td colspan="5" class="mini">Agrega al menos una sucursal con su ubicación.</td></tr>'}
+          </tbody></table><p class="mini">Sin ubicación, la sucursal no tiene geocerca (útil para personal que trabaja en campo).</p></div>`;
+        $('nueva').onclick = () => formSuc({ radio: 150 });
+        document.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => formSuc(D.sucursales.find((s) => s.id == b.dataset.s))));
+      },
+      async dispositivos() {
+        $('contenido').innerHTML = `<div class="card"><div class="fila" style="align-items:center"><h2 style="margin:0">Tabletas y lectores</h2><div style="flex:0;white-space:nowrap"><button id="nTab">Agregar tableta</button> <button id="nLec" class="sec">Vincular lector de huella o rostro</button></div></div>
+          <table><thead><tr><th>Dispositivo</th><th>Tipo</th><th>Sucursal</th><th>Estado</th><th>Último contacto</th><th></th></tr></thead><tbody>
+          ${D.dispositivos.map((d) => `<tr><td>${esc(d.nombre)}${d.serie ? `<div class="mini">Serie ${esc(d.serie)}</div>` : ''}</td><td>${d.tipo === 'tableta' ? 'Tableta' : d.serie ? 'Lector ZKTeco / ADMS' : 'Lector por API'}</td><td>${esc(sucNom(d.sucursal_id))}</td><td>${d.activo ? (d.vinculado || d.serie ? '<span class="chip v">activo</span>' : '<span class="chip">por vincular</span>') : '<span class="chip r">baja</span>'}</td><td>${d.ultimo_contacto ? new Date(d.ultimo_contacto).toLocaleString('es-MX') : '—'}</td>
+          <td style="white-space:nowrap">${d.activo && d.tipo === 'tableta' ? `<button class="sec" data-v="${d.id}">Nuevo código</button> ` : ''}${d.activo ? `<button class="peligro" data-b="${d.id}">Dar de baja</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="mini">Sin dispositivos.</td></tr>'}
+          </tbody></table></div>`;
+        const opSuc = D.sucursales.map((s) => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('');
+        $('nTab').onclick = () => {
+          dlg(`<h2>Agregar tableta</h2><label>Nombre</label><input id="dN" value="Tableta entrada" /><label>Sucursal</label><select id="dS">${opSuc}</select><button id="dOk" style="margin-top:12px">Generar código</button><div id="dR"></div>`);
+          $('dOk').onclick = async () => { const r = await api('admin/dispositivo', { tipo: 'tableta', nombre: $('dN').value, sucursal_id: $('dS').value }); $('dR').innerHTML = `<p>Abre en la tableta <strong>${location.origin}/checador/${cliente}/tableta</strong> y escribe este código (vence en 24 horas):</p><div class="reloj">${r.codigo}</div>`; $('dOk').remove(); carga(); };
+        };
+        $('nLec').onclick = () => {
+          dlg(`<h2>Vincular lector de huella o rostro</h2>
+            <p class="mini">En la sucursal del lector la tableta deja de pedir geocerca. El número de empleado en el lector debe ser igual al número de empleado del checador.</p>
+            <label>Nombre</label><input id="lN" value="Lector entrada" /><label>Sucursal</label><select id="lS">${opSuc}</select>
+            <label>Tipo de conexión</label><select id="lT"><option value="zk">ZKTeco o compatible (ADMS / PUSH): por número de serie</option><option value="api">Otra marca: por API con llave</option></select>
+            <div id="lSerieBox"><label>Número de serie del lector</label><input id="lSerie" /></div>
+            <button id="lOk" style="margin-top:12px">Vincular</button><div id="lR"></div>`);
+          $('lT').onchange = () => $('lSerieBox').classList.toggle('oculto', $('lT').value !== 'zk');
+          $('lOk').onclick = async () => {
+            try {
+              const zk = $('lT').value === 'zk';
+              if (zk && !$('lSerie').value.trim()) throw new Error('Escribe el número de serie');
+              const r = await api('admin/dispositivo', { tipo: 'lector', nombre: $('lN').value, sucursal_id: $('lS').value, serie: zk ? $('lSerie').value.trim() : '' });
+              $('lR').innerHTML = zk
+                ? `<div class="msg ok">Lector registrado.</div><p>En el lector entra a <strong>Comunicación → Servidor en la nube (ADMS)</strong> y configura:<br>Servidor: <strong>${servidor}</strong> · Puerto: <strong>443</strong> · HTTPS: <strong>activado</strong>.<br>Las marcas llegarán en segundos y aparecerán en Registros.</p>`
+                : `<div class="msg ok">Lector registrado. Guarda esta llave: no se volverá a mostrar.</div><p><code style="word-break:break-all">${r.token}</code></p><p class="mini">El lector o su software envía <code>POST ${location.origin}/api/checador/${cliente}/lector</code> con el encabezado <code>Authorization: Bearer LLAVE</code> y el cuerpo JSON <code>{"numero":"15","ts":"2027-01-05T08:01:00-06:00","metodo":"huella"}</code>.</p>`;
+              $('lOk').remove(); carga();
+            } catch (e) { $('lR').innerHTML = `<div class="msg er">${esc(e.message)}</div>`; }
+          };
+        };
+        document.querySelectorAll('[data-v]').forEach((b) => (b.onclick = async () => { const r = await api('admin/dispositivo/codigo', { id: b.dataset.v }); dlg(`<h2>Nuevo código de vinculación</h2><p>Vence en 24 horas. La tableta anterior quedará desvinculada.</p><div class="reloj">${r.codigo}</div>`); }));
+        document.querySelectorAll('[data-b]').forEach((b) => (b.onclick = async () => { if (confirm('¿Dar de baja este dispositivo?')) { await api('admin/dispositivo/baja', { id: b.dataset.b }); carga(); } }));
+      },
+      async registros() {
+        const opE = D.empleados.map((e) => `<option value="${e.id}">${esc(e.numero)} · ${esc(e.nombre)}</option>`).join('');
+        $('contenido').innerHTML = `<div class="card noimp"><div class="fila"><div><label>Desde</label><input type="date" id="rD" value="${hoy()}" /></div><div><label>Hasta</label><input type="date" id="rH" value="${hoy()}" /></div><div><label>Empleado</label><select id="rE"><option value="">Todos</option>${opE}</select></div></div>
+          <div class="fila" style="margin-top:12px"><button id="rBus">Buscar</button><button id="rMan" class="sec">Captura manual (falla de luz o internet)</button></div></div><div class="card" id="rRes"></div>`;
+        const busca = async () => {
+          const q = new URLSearchParams({ desde: $('rD').value, hasta: $('rH').value }); if ($('rE').value) q.set('empleado', $('rE').value);
+          const { registros } = await api('admin/registros?' + q);
+          $('rRes').innerHTML = `<div style="overflow:auto"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Empleado</th><th>Movimiento</th><th>Cómo</th><th>Lugar</th><th></th></tr></thead><tbody>${registros.map((r) => `<tr><td>${r.fecha}</td><td><strong>${r.hora}</strong></td><td>${esc(r.numero)} · ${esc(r.nombre)}</td><td>${NOM[r.tipo]}</td><td>${esc(r.origen)}<div class="mini">${esc(r.metodo)}</div>${r.sin_conexion ? '<span class="chip">sin conexión</span>' : ''}${r.fuera_de_cerca ? '<span class="chip r">fuera de geocerca</span>' : ''}${r.nota ? `<div class="mini">${esc(r.nota)}</div>` : ''}</td><td>${esc(r.sucursal || '')}${r.distancia != null ? `<div class="mini">${r.distancia} m</div>` : ''}</td><td>${r.foto ? `<button class="sec" data-f="${r.id}">Foto</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="mini">Sin registros en ese periodo.</td></tr>'}</tbody></table></div>`;
+          document.querySelectorAll('[data-f]').forEach((b) => (b.onclick = async () => { const f = await api('admin/foto?id=' + b.dataset.f); dlg(f.img ? `<img src="${f.img}" alt="Foto del registro" style="width:100%;border-radius:12px" />` : 'Sin foto'); }));
+        };
+        $('rBus').onclick = busca; busca();
+        $('rMan').onclick = () => {
+          dlg(`<h2>Captura manual</h2><p class="mini">Para registrar entradas o salidas cuando el sistema no estuvo disponible. Queda marcada como ajuste, con tu usuario y el motivo.</p><label>Empleado</label><select id="mE">${opE}</select><div class="fila"><div><label>Fecha</label><input type="date" id="mF" value="${hoy()}" /></div><div><label>Hora</label><input type="time" id="mH" /></div></div><label>Movimiento</label><select id="mT">${Object.entries(NOM).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><label>Motivo</label><input id="mN" placeholder="Falla de luz en la sucursal" /><button id="mOk" style="margin-top:12px">Guardar</button><div id="mR"></div>`);
+          $('mOk').onclick = async () => { try { await api('admin/registro-manual', { empleado_id: $('mE').value, fecha: $('mF').value, hora: $('mH').value, tipo: $('mT').value, nota: $('mN').value }); dlg_cerrar(); busca(); aviso('Registro manual guardado'); } catch (e) { $('mR').innerHTML = `<div class="msg er">${esc(e.message)}</div>`; } };
+        };
+      },
+      async reporte() {
+        const lunes = (() => { const d = new Date(hoy() + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+        $('contenido').innerHTML = `<div class="card noimp"><div class="fila"><div><label>Desde</label><input type="date" id="pD" value="${lunes}" /></div><div><label>Hasta</label><input type="date" id="pH" value="${hoy()}" /></div></div>
+          <div class="fila" style="margin-top:12px"><button id="pVer">Ver reporte</button><button class="sec" id="pCsv">Descargar CSV</button><button class="sec" id="pJson">Descargar JSON</button><button class="sec" onclick="print()">Imprimir o guardar PDF</button></div></div><div class="card" id="pRes"></div>`;
+        const q = () => new URLSearchParams({ desde: $('pD').value, hasta: $('pH').value });
+        const baja = async (f) => { const r = await api(`admin/reporte?${q()}&formato=${f}`, null, true); const b = await r.blob(); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `jornada-${$('pD').value}-${$('pH').value}.${f}`; a.click(); };
+        $('pCsv').onclick = () => baja('csv'); $('pJson').onclick = () => baja('json');
+        $('pVer').onclick = async () => {
+          const r = await api('admin/reporte?' + q());
+          $('pRes').innerHTML = `<h2>Registro electrónico de jornada</h2><p>${esc(r.empresa)} · Registro patronal ${esc(r.registro_patronal || 'pendiente')} · Del ${r.desde} al ${r.hasta}<br><span class="mini">Jornada semanal máxima ${r.jornadaMaxima} h · horas extra máximas ${r.extrasMaximas} h por semana</span></p>
+            ${r.empleados.filter((e) => e.dias.length).map((e) => `<h3 style="margin:18px 0 6px">${esc(e.numero)} · ${esc(e.nombre)} <span class="mini">${esc(e.curp || '')} ${esc(e.puesto || '')}</span></h3>
+            <table><thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Trabajadas</th><th>Descanso</th></tr></thead><tbody>${e.dias.map((d) => `<tr><td>${d.fecha}</td><td>${d.entrada ? new Date(d.entrada).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' }) : '—'}</td><td>${d.salida ? new Date(d.salida).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Mexico_City' }) : '—'}</td><td>${d.trabajadas} h${d.incompleto ? ' <span class="chip r">incompleto</span>' : ''}</td><td>${d.descanso} h</td></tr>`).join('')}
+            <tr><td colspan="3"><strong>Total</strong></td><td colspan="2"><strong>${e.total} h</strong> · ordinarias ${e.ordinarias} h · <span class="${e.extras > r.extrasMaximas ? 'chip r' : ''}">extra ${e.extras} h</span></td></tr></tbody></table>`).join('') || '<p class="mini">Sin registros en el periodo.</p>'}`;
+        };
+        $('pVer').click();
+      },
+      async aclaraciones() {
+        const { aclaraciones } = await api('admin/aclaraciones');
+        $('contenido').innerHTML = `<div class="card"><h2>Aclaraciones de los trabajadores</h2><table><thead><tr><th>Solicitud</th><th>Empleado</th><th>Movimiento</th><th>Motivo</th><th>Estado</th></tr></thead><tbody>
+          ${aclaraciones.map((a) => `<tr><td>${new Date(a.creado).toLocaleDateString('es-MX')}</td><td>${esc(a.numero)} · ${esc(a.nombre)}</td><td>${a.fecha} · ${NOM[a.tipo]} ${a.hora_propuesta || ''}</td><td>${esc(a.motivo)}</td><td>${a.estado === 'pendiente' ? `<button data-a="${a.id}" data-h="${a.hora_propuesta || ''}">Resolver</button>` : `<span class="chip ${a.estado === 'aprobada' ? 'v' : 'r'}">${a.estado}</span><div class="mini">${esc(a.resuelto_por || '')} ${esc(a.respuesta || '')}</div>`}</td></tr>`).join('') || '<tr><td colspan="5" class="mini">Sin aclaraciones.</td></tr>'}</tbody></table></div>`;
+        document.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
+          dlg(`<h2>Resolver aclaración</h2><label>Hora a registrar (si se aprueba)</label><input type="time" id="aH" value="${b.dataset.h}" /><label>Respuesta al trabajador</label><input id="aR" /><div class="fila" style="margin-top:12px"><button id="aSi">Aprobar y registrar</button><button class="peligro" id="aNo">Rechazar</button></div><div id="aM"></div>`);
+          const res = async (aprobar) => { try { await api('admin/aclaracion/resolver', { id: b.dataset.a, aprobar, hora: $('aH').value, respuesta: $('aR').value }); dlg_cerrar(); carga(); } catch (e) { $('aM').innerHTML = `<div class="msg er">${esc(e.message)}</div>`; } };
+          $('aSi').onclick = () => res(true); $('aNo').onclick = () => res(false);
+        }));
+      },
+      async config() {
+        $('contenido').innerHTML = `<div class="card"><h2>Datos del patrón</h2><p class="mini">La STPS pide que el registro incluya la razón social y el registro patronal.</p>
+          <label>Razón social</label><input id="cRS" value="${esc(D.config.razon_social || '')}" /><div class="fila"><div><label>Registro patronal IMSS</label><input id="cRP" value="${esc(D.config.registro_patronal || '')}" /></div><div><label>RFC</label><input id="cRFC" value="${esc(D.config.rfc || '')}" /></div></div><button id="cOk" style="margin-top:12px">Guardar</button></div>
+          <div class="card"><h2>Cambiar mi contraseña</h2><div class="fila"><div><label>Actual</label><input type="password" id="pA" /></div><div><label>Nueva</label><input type="password" id="pN" /></div></div><button id="pOk" style="margin-top:12px">Cambiar</button></div>
+          <div class="card"><h2>Agregar administrador</h2><div class="fila"><div><label>Usuario</label><input id="nU" /></div><div><label>Nombre</label><input id="nN" /></div><div><label>Contraseña</label><input type="password" id="nP" /></div></div><button id="nOk" style="margin-top:12px">Agregar</button></div>`;
+        const t = (f) => async () => { try { await f(); aviso('Guardado'); carga(); } catch (e) { aviso(esc(e.message), 'er'); } };
+        $('cOk').onclick = t(() => api('admin/config', { razon_social: $('cRS').value, registro_patronal: $('cRP').value, rfc: $('cRFC').value }));
+        $('pOk').onclick = t(() => api('admin/password', { actual: $('pA').value, nueva: $('pN').value }));
+        $('nOk').onclick = t(() => api('admin/admin', { usuario: $('nU').value, nombre: $('nN').value, password: $('nP').value }));
+      },
+    };
+
+    function formEmp(e) {
+      const opSuc = '<option value="">Sin sucursal</option>' + D.sucursales.map((s) => `<option value="${s.id}" ${s.id === e.sucursal_id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('');
+      dlg(`<h2>${e.id ? 'Editar' : 'Agregar'} empleado</h2>
+        <div class="fila"><div><label>Número de empleado</label><input id="eNum" value="${esc(e.numero || '')}" /></div><div><label>Nombre completo</label><input id="eNom" value="${esc(e.nombre || '')}" /></div></div>
+        <div class="fila"><div><label>CURP</label><input id="eCurp" maxlength="18" value="${esc(e.curp || '')}" /></div><div><label>Puesto</label><input id="ePue" value="${esc(e.puesto || '')}" /></div></div>
+        <div class="fila"><div><label>Sucursal</label><select id="eSuc">${opSuc}</select></div><div><label>Jornada semanal (horas)</label><input id="eJor" type="number" step="0.5" value="${e.jornada || D.jornadaMaxima}" /></div><div><label>PIN para tableta ${e.tiene_pin ? '(vacío = no cambiar)' : ''}</label><input id="ePin" inputmode="numeric" maxlength="8" /></div></div>
+        <label class="mini"><input type="checkbox" id="eCel" style="width:auto" ${e.celular === 0 ? '' : 'checked'} /> Puede checar desde su celular</label>
+        <label class="mini"><input type="checkbox" id="eCon" style="width:auto" ${e.confianza ? 'checked' : ''} /> Personal de confianza con autonomía sobre su horario</label>
+        ${e.id ? `<label class="mini"><input type="checkbox" id="eAct" style="width:auto" ${e.activo ? 'checked' : ''} /> Activo</label>` : ''}
+        <div id="eMsg"></div><div class="fila" style="margin-top:12px"><button id="eOk">Guardar</button>${e.id && e.celulares ? '<button class="peligro" id="eQuita">Quitar celulares dados de alta</button>' : ''}</div>`);
+      $('eOk').onclick = async () => {
+        try {
+          await api('admin/empleado', { id: e.id, numero: $('eNum').value, nombre: $('eNom').value, curp: $('eCurp').value, puesto: $('ePue').value, sucursal_id: $('eSuc').value, jornada: $('eJor').value, pin: $('ePin').value, celular: $('eCel').checked, confianza: $('eCon').checked, activo: $('eAct') ? $('eAct').checked : true });
+          dlg_cerrar(); aviso('Empleado guardado'); carga();
+        } catch (x) { $('eMsg').innerHTML = `<div class="msg er">${esc(x.message)}</div>`; }
+      };
+      if ($('eQuita')) $('eQuita').onclick = async () => { if (confirm('El trabajador tendrá que volver a dar de alta su celular. ¿Continuar?')) { await api('admin/empleado/quitar-celulares', { id: e.id }); dlg_cerrar(); carga(); } };
+    }
+    function formSuc(s) {
+      dlg(`<h2>${s.id ? 'Editar' : 'Agregar'} sucursal</h2><label>Nombre</label><input id="uNom" value="${esc(s.nombre || '')}" />
+        <div class="fila"><div><label>Latitud</label><input id="uLat" value="${s.lat ?? ''}" /></div><div><label>Longitud</label><input id="uLng" value="${s.lng ?? ''}" /></div><div><label>Radio (metros)</label><input id="uRad" type="number" value="${s.radio || 150}" /></div></div>
+        <button class="sec" id="uAqui" style="margin-top:10px">Usar mi ubicación actual</button>
+        <label class="mini"><input type="checkbox" id="uLec" style="width:auto" ${s.lector ? 'checked' : ''} /> Tiene lector de huella o rostro (la tableta no pedirá geocerca)</label>
+        ${s.id ? `<label class="mini"><input type="checkbox" id="uAct" style="width:auto" ${s.activo ? 'checked' : ''} /> Activa</label>` : ''}
+        <div id="uMsg"></div><button id="uOk" style="margin-top:12px">Guardar</button>`);
+      $('uAqui').onclick = () => navigator.geolocation.getCurrentPosition((p) => { $('uLat').value = p.coords.latitude.toFixed(6); $('uLng').value = p.coords.longitude.toFixed(6); $('uMsg').innerHTML = `<div class="msg in">Precisión: ${Math.round(p.coords.accuracy)} m</div>`; }, () => ($('uMsg').innerHTML = '<div class="msg er">No se pudo obtener la ubicación</div>'), { enableHighAccuracy: true, timeout: 15000 });
+      $('uOk').onclick = async () => {
+        try { await api('admin/sucursal', { id: s.id, nombre: $('uNom').value, lat: $('uLat').value, lng: $('uLng').value, radio: $('uRad').value, lector: $('uLec').checked, activo: $('uAct') ? $('uAct').checked : true }); dlg_cerrar(); aviso('Sucursal guardada'); carga(); }
+        catch (x) { $('uMsg').innerHTML = `<div class="msg er">${esc(x.message)}</div>`; }
+      };
+    }
+
+    async function iniciar() {
+      if (sessionStorage.getItem(TK)) { $('vPanel').classList.remove('oculto'); try { await carga(); } catch (e) { aviso(esc(e.message), 'er'); } return; }
+      const e = await api('admin/estado');
+      $(e.configurado ? 'vLogin' : 'vSetup').classList.remove('oculto');
+    }
+    $('sBtn').onclick = async () => { try { await api('admin/configurar-inicial', { codigo: $('sCod').value.trim(), usuario: $('sUsr').value, nombre: $('sNom').value, password: $('sPass').value }); $('sMsg').innerHTML = '<div class="msg ok">Administrador creado. Ahora inicia sesión.</div>'; setTimeout(() => location.reload(), 1200); } catch (e) { $('sMsg').innerHTML = `<div class="msg er">${esc(e.message)}</div>`; } };
+    $('lBtn').onclick = async () => { try { const r = await api('admin/login', { usuario: $('lUsr').value, password: $('lPass').value }); sessionStorage.setItem(TK, r.token); location.reload(); } catch (e) { $('lMsg').innerHTML = `<div class="msg er">${esc(e.message)}</div>`; } };
+    $('lPass').onkeydown = (ev) => { if (ev.key === 'Enter') $('lBtn').click(); };
+    iniciar();
+  </script>
+</Shell>

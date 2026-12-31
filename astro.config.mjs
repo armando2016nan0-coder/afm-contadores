@@ -18,7 +18,8 @@ export default defineConfig({
     '/calculadora-isr': '/herramientas#isr',
   },
   security: {
-    checkOrigin: true,
+    // La revisión de origen se hace en src/middleware.ts para poder recibir a los lectores de asistencia.
+    checkOrigin: false,
   },
   vite: {
     resolve: {
