@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="68 18 600 600">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2452DA"/><stop offset="1" stop-color="#1A3DB8"/>
+    </linearGradient>
+    <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E3036"/><stop offset="1" stop-color="#1F2024"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8E9196"/><stop offset="1" stop-color="#56595E"/>
+    </linearGradient>
+    <clipPath id="rightLeg"><polygon points="345,118 413,118 566,478 498,478"/></clipPath>
+    <clipPath id="inner"><circle cx="368" cy="318" r="246"/></clipPath>
+  </defs>
+  <!-- Anillo -->
+  <path d="M 158.8 485.4 A 272 272 0 1 1 630.7 388.4" fill="none" stroke="#1E46C9" stroke-width="17"/>
+  <path d="M 630.7 388.4 A 272 272 0 0 1 180.4 514.6" fill="none" stroke="#2A2B30" stroke-width="17"/>
+  <!-- Pierna derecha de la A, en bandas -->
+  <g clip-path="url(#rightLeg)">
+    <rect x="300" y="100" width="320" height="112" fill="url(#blue)"/>
+    <rect x="300" y="210" width="320" height="104" fill="url(#dark)"/>
+    <rect x="300" y="312" width="320" height="90" fill="url(#blue)"/>
+    <rect x="300" y="400" width="320" height="80" fill="url(#dark)"/>
+  </g>
+  <!-- Pierna izquierda de la A -->
+  <polygon points="345,118 413,118 246,478 178,478" fill="url(#blue)"/>
+  <!-- Barras -->
+  <g clip-path="url(#inner)" fill="url(#bar)">
+    <rect x="284" y="422" width="48" height="200"/>
+    <rect x="343" y="322" width="52" height="300"/>
+    <rect x="406" y="403" width="49" height="200"/>
+  </g>
+</svg>
