@@ -1,28 +1,30 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import IsrCalculator from '@/components/IsrCalculator';
 import {
+  CalculadoraIsr,
   CalculadoraIva,
+  CalculadoraSalario,
   CalculadoraResico,
   CalculadoraRetenciones,
   CalculadoraSubsidio,
 } from '@/components/CalculadorasFiscales';
 
 const herramientas = [
-  { id: 'isr', nombre: 'ISR de sueldos y salarios', texto: 'Tarifa mensual o quincenal 2027.' },
-  { id: 'subsidio', nombre: 'Subsidio para el empleo', texto: 'Montos y límite de ingresos 2027.' },
+  { id: 'salario', nombre: 'Salario bruto o neto', texto: 'De bruto a neto y de neto a bruto.' },
+  { id: 'isr', nombre: 'ISR de sueldos y salarios', texto: 'Tarifa mensual o quincenal por año.' },
+  { id: 'subsidio', nombre: 'Subsidio para el empleo', texto: 'Monto y límite de ingresos por año.' },
   { id: 'resico', nombre: 'RESICO personas físicas', texto: 'Pago mensual de ISR por tus cobros.' },
   { id: 'iva', nombre: 'IVA', texto: 'Agrega o desglosa el IVA de un importe.' },
-  { id: 'retenciones', nombre: 'Retenciones', texto: 'Honorarios, arrendamiento y RESICO.' },
+  { id: 'retenciones', nombre: 'Retenciones', texto: 'ISR e IVA: profesionales, RESICO y fletes.' },
 ];
 ---
 <BaseLayout
   title="Herramientas"
-  description="Calculadoras fiscales 2027: ISR de sueldos, subsidio para el empleo, RESICO, IVA y retenciones. Herramientas gratuitas de AFM Contadores y Consultores."
+  description="Calculadoras fiscales: salario bruto y neto, ISR de sueldos, subsidio para el empleo, RESICO, IVA y retenciones. Herramientas gratuitas de AFM Contadores y Consultores."
 >
   <section class="herramientas-encabezado">
     <h1>Herramientas fiscales</h1>
-    <p>Calculadoras gratuitas para estimar tus impuestos con las cifras vigentes en 2027.</p>
+    <p>Calculadoras gratuitas para estimar tus impuestos. Elige el año y, si lo necesitas, haz el cálculo inverso.</p>
     <nav class="herramientas-indice" aria-label="Calculadoras">
       {herramientas.map((h) => (
         <a href={`#${h.id}`}>
@@ -33,7 +35,8 @@ const herramientas = [
     </nav>
   </section>
 
-  <IsrCalculator client:visible />
+  <CalculadoraSalario client:visible />
+  <CalculadoraIsr client:visible />
   <CalculadoraSubsidio client:visible />
   <CalculadoraResico client:visible />
   <CalculadoraIva client:visible />

@@ -2137,7 +2137,7 @@ button {
 
 .herramientas-indice {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
 }
 
@@ -2304,4 +2304,9 @@ button {
     align-self: center;
     padding-block: 0.6rem;
   }
+}
+
+astro-island + astro-island > .isr {
+  margin-top: -48px;
+  border-top: 0;
 }
