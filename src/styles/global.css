@@ -448,6 +448,7 @@ main.contenedor {
   margin-bottom: 2rem;
 }
 
+.servicios-encabezado h1,
 .servicios-encabezado h2 {
   margin: 0 0 0.5rem;
   font-size: var(--text-39);
@@ -582,7 +583,8 @@ main.contenedor {
     padding-block: 2.5rem;
   }
 
-  .servicios-encabezado h2 {
+  .servicios-encabezado h1,
+.servicios-encabezado h2 {
     font-size: var(--text-31);
   }
 
@@ -621,6 +623,7 @@ main.contenedor {
   min-width: 0;
 }
 
+.art-novedades h1,
 .art-novedades h2 {
   margin: 0;
   font-size: var(--text-39);
@@ -770,7 +773,8 @@ main.contenedor {
     margin-bottom: 1.5rem;
   }
 
-  .art-novedades h2 {
+  .art-novedades h1,
+.art-novedades h2 {
     font-size: var(--text-31);
   }
 
@@ -800,6 +804,7 @@ main.contenedor {
   gap: 1.5rem;
 }
 
+.nosotros-encabezado h1,
 .nosotros-encabezado h2 {
   margin: 0 0 0.5rem;
   font-size: var(--text-39);
@@ -919,7 +924,8 @@ main.contenedor {
     padding-block: 2.5rem;
   }
 
-  .nosotros-encabezado h2 {
+  .nosotros-encabezado h1,
+.nosotros-encabezado h2 {
     font-size: var(--text-31);
   }
 
@@ -966,6 +972,7 @@ main.contenedor {
   color: var(--color-primario-normal);
 }
 
+.contacto-informacion h1,
 .contacto-informacion h2 {
   margin: 0;
   font-size: var(--text-39);
@@ -1288,7 +1295,8 @@ main.contenedor {
     padding: 2rem 1rem;
   }
 
-  .contacto-informacion h2 {
+  .contacto-informacion h1,
+.contacto-informacion h2 {
     font-size: var(--text-31);
   }
 
@@ -1728,4 +1736,101 @@ button {
 .site-header nav a.nav-erp {
   color: var(--color-primario-normal);
   font-weight: 600;
+}
+
+/* ----- Páginas por sección ----- */
+.site-header nav a[aria-current='page'] {
+  color: var(--color-primario-normal);
+  font-weight: 600;
+}
+
+.seccion-mas {
+  margin: 2rem 0 0;
+  text-align: center;
+}
+
+.seccion-mas a,
+.inicio-cta-acciones a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  background-color: var(--color-primario-oscuro-normal);
+  color: var(--color-fondo-normal);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.seccion-mas a:hover,
+.inicio-cta-acciones a:hover {
+  background-color: var(--color-primario-normal);
+}
+
+.inicio-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-block: 4rem 2rem;
+  padding: 2.5rem 2rem;
+  border-radius: 20px;
+  background-color: var(--color-primario-light-hover);
+}
+
+.inicio-cta h2 {
+  margin: 0 0 0.5rem;
+  font-size: var(--text-31);
+  line-height: var(--leading-heading);
+}
+
+.inicio-cta p {
+  margin: 0;
+  color: var(--color-secundario-dark-hover);
+}
+
+.inicio-cta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.inicio-cta-acciones a.secundario {
+  background-color: var(--color-fondo-normal);
+  color: var(--color-primario-normal);
+  border: 1px solid var(--color-primario-light-active);
+}
+
+.inicio-cta-acciones a.secundario:hover {
+  background-color: var(--color-primario-light);
+}
+
+.art-novedades.art-novedades-pagina {
+  margin-top: -2rem;
+}
+
+.art-novedades-pagina .art-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  overflow: visible;
+}
+
+.art-novedades-pagina .art-tarjeta {
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .inicio-cta {
+    padding: 2rem 1.25rem;
+  }
+
+  .inicio-cta h2 {
+    font-size: var(--text-25);
+  }
+
+  .art-novedades-pagina .art-tarjetas {
+    grid-template-columns: 1fr;
+  }
 }

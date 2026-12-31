@@ -1,0 +1,14 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ContactoSection from '@/components/secciones/ContactoSection.astro';
+import { getSiteContact } from '@/lib/site-config';
+
+const siteContact = await getSiteContact(Astro.locals.runtime?.env);
+---
+<BaseLayout
+  title="Contacto"
+  description="Contacta a AFM Contadores y Consultores en Coatzacoalcos: teléfono, WhatsApp, correo y formulario de asesoría."
+  siteContact={siteContact}
+>
+  <ContactoSection siteContact={siteContact} />
+</BaseLayout>

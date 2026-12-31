@@ -26,6 +26,15 @@ const runtimeEnv = Astro.locals.runtime?.env;
 const siteContact = providedContact ?? (await getSiteContact(runtimeEnv));
 const adminUser = Astro.locals.user;
 const adminInicial = (adminUser?.nombre.trim().charAt(0) || 'A').toUpperCase();
+const menu = [
+  { href: '/', texto: 'Inicio' },
+  { href: '/servicios', texto: 'Servicios' },
+  { href: '/calculadora-isr', texto: 'Calculadora ISR' },
+  { href: '/novedades', texto: 'Novedades' },
+  { href: '/quienes-somos', texto: 'Quiénes somos' },
+  { href: '/contacto', texto: 'Contacto' },
+];
+const rutaActual = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://www.afmcontadores.com').toString();
 ---
 <!DOCTYPE html>
@@ -56,12 +65,11 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://www.afmc
         </a>
         <input type="checkbox" id="menu-toggle" class="menu-toggle" />
         <nav aria-label="Navegación principal">
-          <a href="/#inicio" data-text="Inicio">Inicio</a>
-          <a href="/#servicios" data-text="Servicios">Servicios</a>
-          <a href="/#calculadora-isr" data-text="Calculadora ISR">Calculadora ISR</a>
-          <a href="/#novedades" data-text="Novedades">Novedades</a>
-          <a href="/#nosotros" data-text="Nosotros">Nosotros</a>
-          <a href="/#contacto" data-text="Contacto">Contacto</a>
+          {menu.map((m) => (
+            <a href={m.href} data-text={m.texto} aria-current={rutaActual === m.href ? 'page' : undefined}>
+              {m.texto}
+            </a>
+          ))}
           <a href="https://erp.afmcontadores.com" class="nav-erp" data-text="ERP Login" rel="noopener">ERP Login</a>
         </nav>
         <div class="header-acciones">
@@ -107,19 +115,19 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://www.afmc
             <ul class="footer-lista-servicios">
               <li>
                 <img src="/assets/img/icon-arrow.svg" alt="" width="5" height="8" />
-                <a href="/#servicios">Auditoría &amp; Compliance</a>
+                <a href="/servicios#auditoria">Auditoría &amp; Compliance</a>
               </li>
               <li>
                 <img src="/assets/img/icon-arrow.svg" alt="" width="5" height="8" />
-                <a href="/#servicios">Fiscal</a>
+                <a href="/servicios#fiscal">Fiscal</a>
               </li>
               <li>
                 <img src="/assets/img/icon-arrow.svg" alt="" width="5" height="8" />
-                <a href="/#servicios">Legal</a>
+                <a href="/servicios#legal">Legal</a>
               </li>
               <li>
                 <img src="/assets/img/icon-arrow.svg" alt="" width="5" height="8" />
-                <a href="/#servicios">Business Process Solutions</a>
+                <a href="/servicios#business-process-solutions">Business Process Solutions</a>
               </li>
             </ul>
           </div>

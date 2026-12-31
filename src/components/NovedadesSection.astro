@@ -6,15 +6,18 @@ import { formatFechaEs } from '@/lib/dates';
 interface Props {
   novedades: ArticleSummary[];
   adminAutenticado: boolean;
+  /** Página propia de /novedades: título h1 y tarjetas en cuadrícula. */
+  pagina?: boolean;
 }
 
-const { novedades, adminAutenticado } = Astro.props;
+const { novedades, adminAutenticado, pagina = false } = Astro.props;
+const Titulo = pagina ? 'h1' : 'h2';
 ---
-<section id="novedades" class="art-novedades" aria-labelledby="novedades-titulo">
+<section id="novedades" class:list={['art-novedades', { 'art-novedades-pagina': pagina }]} aria-labelledby="novedades-titulo">
   <div class="contenedor">
     <div class="art-novedades-encabezado">
       <div class="art-novedades-titulos">
-        <h2 id="novedades-titulo">Novedades</h2>
+        <Titulo id="novedades-titulo">Novedades</Titulo>
         <p class="art-novedades-subtitulo">
           Artículos, normativas vigentes y guías prácticas publicadas por nuestros expertos
           contables.
@@ -46,7 +49,7 @@ const { novedades, adminAutenticado } = Astro.props;
         class="art-tarjetas"
         tabindex="0"
         role="region"
-        aria-label="Artículos publicados; desplaza para ver más"
+        aria-label={pagina ? 'Artículos publicados' : 'Artículos publicados; desplaza para ver más'}
       >
         {novedades.map((articulo) => {
           const resumenTarjeta = extractVisibleSummary(articulo.resumen, articulo.contenidoHtml);

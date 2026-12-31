@@ -1,0 +1,22 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import NovedadesSection from '@/components/NovedadesSection.astro';
+import { getDb, hasDatabaseConfig } from '@/db';
+import { listPublishedArticles, type ArticleSummary } from '@/lib/articles';
+
+const runtimeEnv = Astro.locals.runtime?.env;
+let novedades: ArticleSummary[] = [];
+if (hasDatabaseConfig(runtimeEnv)) {
+  try {
+    novedades = await listPublishedArticles(getDb(runtimeEnv), 50);
+  } catch (error) {
+    console.error('Error al cargar novedades:', error);
+  }
+}
+---
+<BaseLayout
+  title="Novedades"
+  description="Artículos, normativas vigentes y guías prácticas contables y fiscales publicadas por AFM Contadores y Consultores."
+>
+  <NovedadesSection novedades={novedades} adminAutenticado={Boolean(Astro.locals.user)} pagina />
+</BaseLayout>

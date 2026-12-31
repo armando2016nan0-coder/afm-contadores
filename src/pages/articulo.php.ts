@@ -9,5 +9,5 @@ export const GET: APIRoute = ({ url, redirect }) => {
   if (slug) {
     return redirect(`/articulos/${encodeURIComponent(slug)}`, 301);
   }
-  return redirect('/#novedades', 301);
+  return redirect('/novedades', 301);
 };

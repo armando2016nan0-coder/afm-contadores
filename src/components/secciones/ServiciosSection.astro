@@ -1,0 +1,111 @@
+---
+interface Props {
+  /** En la página de inicio el título enlaza a la página completa de servicios. */
+  resumen?: boolean;
+}
+const { resumen = false } = Astro.props;
+
+const servicios = [
+  {
+    id: 'auditoria',
+    titulo: 'Auditoría & Compliance',
+    descripcion:
+      'Exámenes independientes con estándares fiscalizadores y normas internacionales para la alta dirección.',
+    items: [
+      'Auditoría para efectos financieros',
+      'Auditoría para efectos fiscales y de IMSS',
+      'Auditoría para impuestos estatales',
+      'Auditoría financiera y presupuestal para entidades gubernamentales',
+      'Auditoría de costos y presupuestos',
+    ],
+    extra: [
+      'Dictamen por enajenación de acciones',
+      'Dictamen por capitalización de pasivos',
+      'Análisis de riesgos de control interno',
+      'Apertura y cierre de sociedades',
+      'Consultoría en temas fiscales, laborales y legales',
+      'Estudios de factibilidad de negocios',
+      'Trabajos de aseguramiento para procesos corporativos',
+    ],
+  },
+  {
+    id: 'fiscal',
+    titulo: 'Fiscal',
+    descripcion:
+      'Estrategias de planeación fiscal, precios de transferencia y herramientas analíticas ante inconsistencias con el SAT.',
+    items: [
+      'Fiscalidad de empresas',
+      'Auditoría forense',
+      'Análisis de riesgo empresarial',
+      'Impuestos indirectos y estatales',
+      'Seguridad social',
+      'Fiscalidad internacional',
+      'Tax technology',
+    ],
+    extra: [],
+  },
+  {
+    id: 'legal',
+    titulo: 'Legal',
+    descripcion:
+      'Asesoría jurídica integral, defensa fiscal y acompañamiento corporativo para proteger el patrimonio de tu empresa.',
+    items: [
+      'Litigio fiscal',
+      'Servicios fiscales laborales',
+      'Derecho público y administrativo',
+      'Servicios legales tributarios',
+      'Fusiones y adquisiciones (M&A)',
+    ],
+    extra: [],
+  },
+  {
+    id: 'business-process-solutions',
+    titulo: 'Business Process Solutions',
+    descripcion:
+      'Gestión y tercerización eficiente de procesos contables, financieros y de nómina para optimizar tu operación diaria.',
+    items: [
+      'Operación de finanzas',
+      'Operación de nóminas',
+      'Cumplimiento fiscal y tributario',
+      'Contabilidad y bookkeeping',
+    ],
+    extra: [],
+  },
+];
+const Titulo = resumen ? 'h2' : 'h1';
+---
+<section id="servicios">
+  <div class="servicios-encabezado">
+    <Titulo>Servicios especializados</Titulo>
+    <p>Conoce todos los servicios especializados que ofrecemos para ti</p>
+  </div>
+
+  <div class="servicios-grid">
+    {servicios.map((s) => (
+      <article class="servicio-card" id={s.id}>
+        <h3>{s.titulo}</h3>
+        <p class="servicio-descripcion">{s.descripcion}</p>
+        {s.extra.length > 0 && (
+          <input type="checkbox" id={`mas-${s.id}`} class="servicio-toggle" />
+        )}
+        <ul class="servicio-lista">
+          {s.items.map((i) => <li>{i}</li>)}
+          {s.extra.map((i) => <li class="servicio-extra">{i}</li>)}
+        </ul>
+        {s.extra.length > 0 && (
+          <label for={`mas-${s.id}`} class="servicio-ver-mas">
+            <img src="/assets/img/icon-arrow-down.svg" alt="" width="14" height="14" />
+            <span class="texto-mas">Ver más...</span>
+            <span class="texto-menos">Ver menos</span>
+          </label>
+        )}
+      </article>
+    ))}
+  </div>
+
+  {resumen && (
+    <p class="seccion-mas">
+      <a href="/servicios">Ver la página de servicios</a>
+    </p>
+  )}
+</section>

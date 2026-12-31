@@ -12,6 +12,10 @@ export default defineConfig({
     },
   }),
   integrations: [react()],
+  redirects: {
+    '/nosotros': '/quienes-somos',
+    '/acerca-de-nosotros': '/quienes-somos',
+  },
   security: {
     checkOrigin: true,
   },
