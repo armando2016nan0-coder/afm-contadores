@@ -1,0 +1,59 @@
+---
+interface Props {
+  resumen?: boolean;
+}
+const { resumen = false } = Astro.props;
+const Titulo = resumen ? 'h2' : 'h1';
+
+const productos = [
+  {
+    id: 'erp-afm',
+    nombre: 'ERP AFM',
+    lema: 'Tu contabilidad, facturación y operación en un solo lugar.',
+    puntos: [
+      'Contabilidad electrónica: pólizas, balanza y estados financieros',
+      'Facturación CFDI 4.0 con timbres de AFM o con tu propio PAC',
+      'Descarga masiva del SAT, validación de CFDI y lista de EFOS',
+      'Bancos y conciliación, activos fijos y depreciaciones',
+      'Compras, ventas, inventarios y centros de costo',
+      'Acceso por empresa y por usuario, en la nube',
+    ],
+  },
+  {
+    id: 'pdv-afm',
+    nombre: 'Punto de Venta AFM',
+    lema: 'Vende en mostrador o restaurante, aun sin internet.',
+    puntos: [
+      'App para tablet o celular Android',
+      'Tickets en impresora térmica Bluetooth',
+      'Pedidos por mesero y control de mesas',
+      'Inventario de productos y bebidas',
+      'Funciona sin conexión y sincroniza en la nube',
+      'Reportes de ventas por día y por producto',
+    ],
+  },
+];
+---
+<section id="productos" class="productos">
+  <div class="servicios-encabezado">
+    <Titulo>Productos</Titulo>
+    <p>Herramientas tecnológicas desarrolladas por AFM para la operación de tu negocio</p>
+  </div>
+  <div class="productos-grid">
+    {productos.map((p) => (
+      <article class="producto-card" id={p.id}>
+        <h3>{p.nombre}</h3>
+        <p class="producto-lema">{p.lema}</p>
+        {!resumen && (
+          <ul class="servicio-lista">
+            {p.puntos.map((x) => <li>{x}</li>)}
+          </ul>
+        )}
+        <div class="producto-acciones">
+          <a href="/contacto?servicio=productos#contacto">Solicitar demostración</a>
+          {resumen && <a href={`/productos#${p.id}`} class="secundario">Ver detalle</a>}
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

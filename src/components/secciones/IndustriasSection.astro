@@ -1,0 +1,26 @@
+---
+const industrias = [
+  { nombre: 'Comercio y distribución', texto: 'Control de inventarios, costo de ventas y facturación de alto volumen.' },
+  { nombre: 'Restaurantes y alimentos', texto: 'Punto de venta, control de insumos y cumplimiento de propinas y nómina.' },
+  { nombre: 'Construcción e inmobiliario', texto: 'Contabilidad por obra, retenciones, IMSS de la construcción y arrendamiento.' },
+  { nombre: 'Industria y energía', texto: 'Auditoría, costos, cumplimiento con proveedores de la industria petroquímica y portuaria.' },
+  { nombre: 'Transporte y logística', texto: 'Carta Porte, deducción de combustibles y control de flotillas.' },
+  { nombre: 'Salud y laboratorios', texto: 'Facturación a pacientes y aseguradoras, honorarios médicos y control de insumos.' },
+  { nombre: 'Espectáculos y entretenimiento', texto: 'Centros de costo por evento, retenciones a artistas y contratos.' },
+  { nombre: 'Gobierno y asociaciones civiles', texto: 'Auditoría presupuestal, donatarias autorizadas y transparencia.' },
+];
+---
+<section id="industrias" class="industrias">
+  <div class="servicios-encabezado">
+    <h2>Industrias</h2>
+    <p>Conocemos los retos contables y fiscales de cada sector</p>
+  </div>
+  <div class="industrias-grid">
+    {industrias.map((i) => (
+      <article class="industria-card">
+        <h3>{i.nombre}</h3>
+        <p>{i.texto}</p>
+      </article>
+    ))}
+  </div>
+</section>

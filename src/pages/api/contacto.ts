@@ -10,8 +10,7 @@
  *   MAIL_TO    (opcional)  quién recibe       — por omisión el correo de contacto del sitio
  */
 import type { APIRoute } from 'astro';
-import { getEnvVar } from '@/lib/env';
-import { getSiteContact } from '@/lib/site-config';
+import { getDestinatario, getSmtpConfig, json, origenPermitido } from '@/lib/correo';
 import { conTiempoLimite, enviarSmtp } from '@/lib/smtp';
 
 export const prerender = false;
@@ -21,25 +20,17 @@ const SERVICIOS: Record<string, string> = {
   fiscal: 'Fiscal',
   legal: 'Legal',
   bps: 'Business Process Solutions',
+  productos: 'ERP / Punto de Venta AFM',
   servicio: 'Servicio / prácticas profesionales',
 };
 
 const LIMITES = { nombre: 120, correo: 160, telefono: 20, servicio: 20, mensaje: 3000 } as const;
 
-const json = (obj: unknown, status = 200) =>
-  new Response(JSON.stringify(obj), {
-    status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-  });
-
 export const POST: APIRoute = async ({ request, locals }) => {
   const runtimeEnv = locals.runtime?.env;
 
   // Solo se aceptan envíos desde el propio sitio.
-  const origen = request.headers.get('origin');
-  if (origen && new URL(origen).host !== new URL(request.url).host) {
-    return json({ ok: false, error: 'Origen no permitido' }, 403);
-  }
+  if (!origenPermitido(request)) return json({ ok: false, error: 'Origen no permitido' }, 403);
 
   let d: Record<string, unknown>;
   try {
@@ -68,13 +59,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (d.privacidad !== true) errores.push('privacidad');
   if (errores.length) return json({ ok: false, error: 'Campos inválidos: ' + errores.join(', ') }, 400);
 
-  const pass = getEnvVar(runtimeEnv, 'SMTP_PASS');
-  if (!pass) return json({ ok: false, error: 'Correo no configurado' }, 503);
-
-  const user = getEnvVar(runtimeEnv, 'SMTP_USER') || 'contacto@afmcontadores.com';
-  const host = getEnvVar(runtimeEnv, 'SMTP_HOST') || 'mail.afmcontadores.com';
-  const port = Number(getEnvVar(runtimeEnv, 'SMTP_PORT') || 465);
-  const to = getEnvVar(runtimeEnv, 'MAIL_TO') || (await getSiteContact(runtimeEnv)).correo || user;
+  const cfg = getSmtpConfig(runtimeEnv);
+  if (!cfg) return json({ ok: false, error: 'Correo no configurado' }, 503);
+  const to = await getDestinatario(runtimeEnv, cfg);
 
   const servicio = SERVICIOS[f.servicio];
   const ahora = new Date().toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
@@ -96,18 +83,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
   try {
     await conTiempoLimite(
-      enviarSmtp(
-        { host, port, user, pass },
-        {
-          from: user,
+      enviarSmtp(cfg, {
+          from: cfg.user,
           fromName: 'Página web AFM',
           to,
           replyTo: f.correo,
           replyName: f.nombre,
           subject: `Nueva consulta web: ${servicio} — ${f.nombre}`,
           text: texto,
-        },
-      ),
+        }),
       20000,
     );
   } catch (e) {

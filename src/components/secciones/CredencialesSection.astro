@@ -1,0 +1,16 @@
+---
+const credenciales = [
+  { cifra: '4', texto: 'áreas de especialidad: auditoría, fiscal, legal y procesos' },
+  { cifra: 'ERP', texto: 'propio para clientes, con facturación CFDI 4.0' },
+  { cifra: '2027', texto: 'criterios fiscales al día: RMF, subsidio y RESICO' },
+  { cifra: 'Coatza', texto: 'oficina en Coatzacoalcos, Veracruz' },
+];
+---
+<section class="credenciales" aria-label="Por qué AFM">
+  {credenciales.map((c) => (
+    <div class="credencial">
+      <strong>{c.cifra}</strong>
+      <span>{c.texto}</span>
+    </div>
+  ))}
+</section>

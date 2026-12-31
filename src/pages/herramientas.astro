@@ -1,0 +1,46 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import IsrCalculator from '@/components/IsrCalculator';
+import {
+  CalculadoraIva,
+  CalculadoraResico,
+  CalculadoraRetenciones,
+  CalculadoraSubsidio,
+} from '@/components/CalculadorasFiscales';
+
+const herramientas = [
+  { id: 'isr', nombre: 'ISR de sueldos y salarios', texto: 'Tarifa mensual o quincenal 2027.' },
+  { id: 'subsidio', nombre: 'Subsidio para el empleo', texto: 'Montos y límite de ingresos 2027.' },
+  { id: 'resico', nombre: 'RESICO personas físicas', texto: 'Pago mensual de ISR por tus cobros.' },
+  { id: 'iva', nombre: 'IVA', texto: 'Agrega o desglosa el IVA de un importe.' },
+  { id: 'retenciones', nombre: 'Retenciones', texto: 'Honorarios, arrendamiento y RESICO.' },
+];
+---
+<BaseLayout
+  title="Herramientas"
+  description="Calculadoras fiscales 2027: ISR de sueldos, subsidio para el empleo, RESICO, IVA y retenciones. Herramientas gratuitas de AFM Contadores y Consultores."
+>
+  <section class="herramientas-encabezado">
+    <h1>Herramientas fiscales</h1>
+    <p>Calculadoras gratuitas para estimar tus impuestos con las cifras vigentes en 2027.</p>
+    <nav class="herramientas-indice" aria-label="Calculadoras">
+      {herramientas.map((h) => (
+        <a href={`#${h.id}`}>
+          <strong>{h.nombre}</strong>
+          <span>{h.texto}</span>
+        </a>
+      ))}
+    </nav>
+  </section>
+
+  <IsrCalculator client:visible />
+  <CalculadoraSubsidio client:visible />
+  <CalculadoraResico client:visible />
+  <CalculadoraIva client:visible />
+  <CalculadoraRetenciones client:visible />
+
+  <p class="herramientas-aviso">
+    Los resultados son estimaciones informativas y no sustituyen la asesoría de un profesional.
+    <a href="/contacto">Consulta a nuestros especialistas</a> para tu caso particular.
+  </p>
+</BaseLayout>

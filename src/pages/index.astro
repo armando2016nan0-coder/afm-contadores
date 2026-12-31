@@ -1,9 +1,14 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import NovedadesSection from '@/components/NovedadesSection.astro';
+import CredencialesSection from '@/components/secciones/CredencialesSection.astro';
 import ServiciosSection from '@/components/secciones/ServiciosSection.astro';
+import ProductosSection from '@/components/secciones/ProductosSection.astro';
+import IndustriasSection from '@/components/secciones/IndustriasSection.astro';
+import SuscripcionSection from '@/components/secciones/SuscripcionSection.astro';
 import { getDb, hasDatabaseConfig } from '@/db';
 import { listPublishedArticles, type ArticleSummary } from '@/lib/articles';
+import { formatFechaEs } from '@/lib/dates';
 import { getSiteContact } from '@/lib/site-config';
 
 const runtimeEnv = Astro.locals.runtime?.env;
@@ -18,28 +23,53 @@ if (hasDatabaseConfig(runtimeEnv)) {
     console.error('Error al cargar novedades:', error);
   }
 }
+const vigente = novedades[0];
 ---
 <BaseLayout
   title="Inicio"
   description="Consultoría contable, fiscal y legal para empresas en Coatzacoalcos, México. Tu confianza, nuestro compromiso."
   siteContact={siteContact}
 >
-  <section id="inicio">
+  <section id="inicio" class:list={[{ 'inicio-vigente': vigente }]}>
     <img
       src="/assets/img/hero-image.png"
-      alt="Oficinas de AFM Contadores y Consultores"
+      alt=""
       class="hero-img"
     />
     <div class="contenedor hero-contenido">
-      <h1>AFM Contadores y Consultores</h1>
-      <p>Tu confianza, nuestro compromiso</p>
+      {vigente ? (
+        <>
+          <p class="hero-etiqueta">
+            Lo más reciente · {formatFechaEs(vigente.publicadoEn ?? vigente.creadoEn)}
+          </p>
+          <h1>{vigente.titulo}</h1>
+          {vigente.resumen && <p class="hero-resumen">{vigente.resumen}</p>}
+          <div class="hero-acciones">
+            <a href={`/articulos/${encodeURIComponent(vigente.slug)}`}>Leer artículo</a>
+            <a href="/contacto" class="secundario">Solicitar asesoría</a>
+          </div>
+        </>
+      ) : (
+        <>
+          <h1>AFM Contadores y Consultores</h1>
+          <p>Tu confianza, nuestro compromiso</p>
+        </>
+      )}
     </div>
   </section>
 
+  <CredencialesSection />
+
   <ServiciosSection resumen />
+
+  <ProductosSection resumen />
+
+  <IndustriasSection />
 
   <NovedadesSection novedades={novedades} adminAutenticado={Boolean(Astro.locals.user)} />
   <p class="seccion-mas"><a href="/novedades">Ver todas las novedades</a></p>
+
+  <SuscripcionSection />
 
   <section class="inicio-cta" aria-labelledby="inicio-cta-titulo">
     <div>
@@ -49,7 +79,7 @@ if (hasDatabaseConfig(runtimeEnv)) {
     <div class="inicio-cta-acciones">
       <a href="/contacto">Solicitar asesoría</a>
       <a href="/quienes-somos" class="secundario">Conoce quiénes somos</a>
-      <a href="/calculadora-isr" class="secundario">Calcula tu ISR</a>
+      <a href="/herramientas" class="secundario">Calculadoras fiscales</a>
     </div>
   </section>
 </BaseLayout>

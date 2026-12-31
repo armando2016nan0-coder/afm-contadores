@@ -1,6 +1,6 @@
 /**
- * Tarifas de ISR 2026 para cálculo por periodo.
- * Anexo 8 de la RMF 2026, apartado B (tablas IV y V).
+ * Tarifas de ISR para cálculo por periodo (vigentes en 2026 y 2027).
+ * Anexo 8 de la RMF 2026 y de la RMF 2027, apartado B (tablas IV y V): mismas cifras.
  */
 export type PeriodicidadIsr = 'mensual' | 'quincenal';
 

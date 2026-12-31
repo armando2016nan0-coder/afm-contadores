@@ -15,6 +15,7 @@ export default defineConfig({
   redirects: {
     '/nosotros': '/quienes-somos',
     '/acerca-de-nosotros': '/quienes-somos',
+    '/calculadora-isr': '/herramientas#isr',
   },
   security: {
     checkOrigin: true,

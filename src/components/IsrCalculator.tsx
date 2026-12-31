@@ -57,9 +57,9 @@ export default function IsrCalculator() {
   }
 
   return (
-    <section className="isr" id="calculadora-isr" aria-labelledby="isr-titulo">
+    <section className="isr" id="isr" aria-labelledby="isr-titulo">
       <div className="isr-encabezado">
-        <h2 id="isr-titulo">Calculadora de ISR 2026</h2>
+        <h2 id="isr-titulo">ISR de sueldos y salarios 2027</h2>
         <p>
           Obtén una estimación del ISR sobre tu sueldo según la tarifa mensual o de 15 días.
         </p>
@@ -149,7 +149,7 @@ export default function IsrCalculator() {
             <p className="isr-cantidad">
               {resultado ? formatMxn(resultado.isrAntesSubsidio) : '—'}
             </p>
-            <span className="isr-estado">Tarifas de ISR 2026</span>
+            <span className="isr-estado">Tarifas de ISR 2027</span>
           </div>
 
           <dl className="isr-resumen">
@@ -184,7 +184,7 @@ export default function IsrCalculator() {
           </dl>
 
           <p className={styles.nota}>
-            Estimación informativa basada en el Anexo 8 de la RMF 2026 (tablas IV y V), antes de
+            Estimación informativa basada en el Anexo 8 de la RMF 2027 (tablas IV y V; sin cambios respecto de 2026), antes de
             subsidio al empleo y ajustes anuales.
           </p>
         </section>

@@ -29,7 +29,8 @@ const adminInicial = (adminUser?.nombre.trim().charAt(0) || 'A').toUpperCase();
 const menu = [
   { href: '/', texto: 'Inicio' },
   { href: '/servicios', texto: 'Servicios' },
-  { href: '/calculadora-isr', texto: 'Calculadora ISR' },
+  { href: '/productos', texto: 'Productos' },
+  { href: '/herramientas', texto: 'Herramientas' },
   { href: '/novedades', texto: 'Novedades' },
   { href: '/quienes-somos', texto: 'Quiénes somos' },
   { href: '/contacto', texto: 'Contacto' },
@@ -75,7 +76,7 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://www.afmc
               {m.texto}
             </a>
           ))}
-          <a href="https://erp.afmcontadores.com" class="nav-erp" data-text="ERP Login" rel="noopener">ERP Login</a>
+          <a href="https://erp.afmcontadores.com" class="nav-erp" data-text="Portal de clientes" rel="noopener">Portal de clientes</a>
         </nav>
         <div class="header-acciones">
           {adminUser && (
@@ -170,12 +171,20 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://www.afmc
                 <img src="/assets/img/icon-footer-facebook.svg" alt="" width="15" height="15" />
               </a>
               <a
-                href="https://www.instagram.com/afmaccouting"
+                href="https://www.instagram.com/afmaccountingmx"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
               >
                 <img src="/assets/img/icon-footer-instagram.svg" alt="" width="15" height="14" />
+              </a>
+              <a
+                href="https://www.linkedin.com/company/afm-contadores-y-consultores/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+              >
+                <img src="/assets/img/icon-footer-linkedin.svg" alt="" width="15" height="15" />
               </a>
               <a
                 href={siteContact.whatsappHref}
@@ -191,6 +200,11 @@ const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://www.afmc
 
         <div class="footer-inferior">
           <p>© AFM Contadores y Consultores. Todos los derechos reservados.</p>
+          <p class="footer-legal">
+            <a href="/aviso-de-privacidad">Aviso de privacidad</a>
+            <span aria-hidden="true">·</span>
+            <a href="/politica-de-datos-personales">Política de tratamiento de datos personales</a>
+          </p>
         </div>
       </div>
     </footer>

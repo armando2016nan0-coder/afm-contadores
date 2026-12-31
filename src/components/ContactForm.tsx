@@ -1,4 +1,4 @@
-import { useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import styles from './ContactForm.module.css';
 
 
@@ -7,6 +7,7 @@ const SERVICIOS_OPCIONES: Record<string, string> = {
   fiscal: 'Fiscal',
   legal: 'Legal',
   bps: 'Business Process Solutions',
+  productos: 'ERP / Punto de Venta AFM',
   servicio: 'Servicio / prácticas profesionales',
 };
 
@@ -20,6 +21,11 @@ export default function ContactForm() {
   const [honeypot, setHoneypot] = useState('');
 
   const abiertoEn = useRef(Date.now());
+
+  useEffect(() => {
+    const pre = new URLSearchParams(window.location.search).get('servicio');
+    if (pre && pre in SERVICIOS_OPCIONES) setServicio(pre);
+  }, []);
 
   const [errores, setErrores] = useState<string[]>([]);
   const [exito, setExito] = useState('');
@@ -59,7 +65,7 @@ export default function ContactForm() {
       listaErrores.push('Escribe el mensaje o resumen de tu consulta.');
     }
     if (!privacidad) {
-      listaErrores.push('Debes aceptar la política de tratamiento de datos personales.');
+      listaErrores.push('Debes aceptar el aviso de privacidad y la política de tratamiento de datos personales.');
     }
 
     if (listaErrores.length > 0) {
@@ -236,7 +242,16 @@ export default function ContactForm() {
             onChange={(e) => setPrivacidad(e.target.checked)}
             required
           />
-          <span>Acepto la política de tratamiento de datos personales</span>
+          <span>
+            He leído el{' '}
+            <a href="/aviso-de-privacidad" target="_blank" rel="noopener">
+              Aviso de privacidad
+            </a>{' '}
+            y acepto la{' '}
+            <a href="/politica-de-datos-personales" target="_blank" rel="noopener">
+              Política de tratamiento de datos personales
+            </a>
+          </span>
         </label>
 
         <button
