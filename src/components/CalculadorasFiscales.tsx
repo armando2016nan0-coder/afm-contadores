@@ -213,7 +213,7 @@ export function CalculadoraIsr() {
         { tipo: 'select', nombre: 'anio', etiqueta: 'Año de la tarifa', opciones: OPC_ANIOS },
         { tipo: 'select', nombre: 'periodo', etiqueta: 'Periodicidad', opciones: OPC_PERIODO },
       ]}
-      nota={(v) => `Tarifa del ${FUENTE_TARIFA[(v.anio || '2027') as Anio]}, tablas IV y V. Resultado antes de subsidio para el empleo y de ajustes anuales.`}
+      nota={(v) => `Tarifa del ${FUENTE_TARIFA[(v.anio || '2027') as Anio]}, tablas I, II, IV y V (diaria, semanal, quincenal y mensual). Resultado antes de subsidio para el empleo y de ajustes anuales.`}
       calcular={(v) => {
         const anio = v.anio as Anio;
         const per = v.periodo as Periodo;
@@ -311,14 +311,14 @@ export function CalculadoraSubsidio() {
         if (v.modo === 'inverso') {
           const limitePeriodo = (s.limite / 30.4) * (per === 'mensual' ? 30.4 : per === 'quincenal' ? 15 : per === 'semanal' ? 7 : 1);
           return {
-            principal: { etiqueta: `Ingreso máximo con subsidio (${NOMBRE_PERIODO[per].toLowerCase()})`, valor: formatMxn(limitePeriodo), estado: `Límite mensual: ${formatMxn(s.limite)}` },
+            principal: { etiqueta: `Ingreso máximo con subsidio (${NOMBRE_PERIODO[per].split(' ')[0].toLowerCase()})`, valor: formatMxn(limitePeriodo), estado: `Límite mensual: ${formatMxn(s.limite)}` },
             filas: filasBase,
           };
         }
         const r = calcularSubsidio(n(v.ingreso), per, anio, mes);
         return {
           principal: {
-            etiqueta: `Subsidio del periodo (${NOMBRE_PERIODO[per].toLowerCase()})`,
+            etiqueta: `Subsidio del periodo (${NOMBRE_PERIODO[per].split(' ')[0].toLowerCase()})`,
             valor: formatMxn(r.subsidio),
             estado: r.aplica ? 'Sí aplica el subsidio' : 'No aplica: los ingresos superan el límite',
           },
