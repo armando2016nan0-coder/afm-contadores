@@ -20,7 +20,7 @@ const SERVICIOS: Record<string, string> = {
   fiscal: 'Fiscal',
   legal: 'Legal',
   bps: 'Business Process Solutions',
-  productos: 'ERP / Punto de Venta AFM',
+  productos: 'ERP / Punto de Venta / Reloj Checador AFM',
   servicio: 'Servicio / prácticas profesionales',
 };
 
